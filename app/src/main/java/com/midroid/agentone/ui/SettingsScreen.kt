@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
 import com.midroid.agentone.data.Settings
+import kotlinx.coroutines.delay
 
 @Composable
 fun SettingsScreen(
@@ -35,6 +38,14 @@ fun SettingsScreen(
     var baseUrl by remember(settings.baseUrl) { mutableStateOf(settings.baseUrl) }
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var model by remember(settings.model) { mutableStateOf(settings.model) }
+    var showSaved by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showSaved) {
+        if (showSaved) {
+            delay(2000)
+            showSaved = false
+        }
+    }
 
     Column(
         modifier = modifier
@@ -80,10 +91,23 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = { onSave(Settings(baseUrl, apiKey, model)) },
+            onClick = {
+                onSave(Settings(baseUrl, apiKey, model))
+                showSaved = true
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.send))
+            Text(stringResource(R.string.save))
+        }
+
+        if (showSaved) {
+            Text(
+                text = stringResource(R.string.saved),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }

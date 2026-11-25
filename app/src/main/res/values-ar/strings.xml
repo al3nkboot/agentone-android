@@ -6,6 +6,8 @@
     <string name="about">حول</string>
     <string name="message_hint">اكتب رسالة…</string>
     <string name="send">إرسال</string>
+    <string name="save">حفظ</string>
+    <string name="saved">تم الحفظ</string>
     <string name="loading">يفكر…</string>
     <string name="error">خطأ: %1$s</string>
     <string name="error_missing_api_key">يُرجى إضافة مفتاح API الخاص بك في الإعدادات.</string>
@@ -13,7 +15,8 @@
     <string name="api_key_label">مفتاح API</string>
     <string name="model_label">النموذج</string>
     <string name="support_link">الدعم: https://paypal.me/Midroid5G</string>
-    <string name="based_on">مستند إلى AgentOne بواسطة The-Best-Codes — https://github.com/The-Best-Codes/agent-one</string>
+    <string name="github_link">الكود المصدري: https://github.com/The-Best-Codes/agent-one</string>
+    <string name="based_on">مستند إلى AgentOne بواسطة The-Best-Codes</string>
     <string name="license">مرخص بموجب GNU AGPL-3.0. الكود المصدري متاح.</string>
     <string name="version">الإصدار %1$s</string>
     <string name="user">أنت</string>

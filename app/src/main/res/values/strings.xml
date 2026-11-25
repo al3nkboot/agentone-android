@@ -6,6 +6,8 @@
     <string name="about">About</string>
     <string name="message_hint">Type a message…</string>
     <string name="send">Send</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
     <string name="loading">Thinking…</string>
     <string name="error">Error: %1$s</string>
     <string name="error_missing_api_key">Please add your API key in Settings.</string>
@@ -13,7 +15,8 @@
     <string name="api_key_label">API key</string>
     <string name="model_label">Model</string>
     <string name="support_link">Support: https://paypal.me/Midroid5G</string>
-    <string name="based_on">Based on AgentOne by The-Best-Codes — https://github.com/The-Best-Codes/agent-one</string>
+    <string name="github_link">Source: https://github.com/The-Best-Codes/agent-one</string>
+    <string name="based_on">Based on AgentOne by The-Best-Codes</string>
     <string name="license">Licensed under GNU AGPL-3.0. Source code is available.</string>
     <string name="version">Version %1$s</string>
     <string name="user">You</string>
