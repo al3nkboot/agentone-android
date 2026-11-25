@@ -31,11 +31,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
+import com.midroid.agentone.data.ChatApiException
 import com.midroid.agentone.data.ModelInfo
 import com.midroid.agentone.data.Settings
+import com.midroid.agentone.data.formatApiError
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,6 +51,7 @@ fun ModelPickerBottomSheet(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var models by remember { mutableStateOf<List<ModelInfo>>(emptyList()) }
     var query by remember { mutableStateOf("") }
@@ -61,6 +65,8 @@ fun ModelPickerBottomSheet(
             error = null
             try {
                 models = onFetchModels(settings)
+            } catch (e: ChatApiException) {
+                error = formatApiError(context, e.apiError)
             } catch (e: Exception) {
                 error = e.message
             } finally {

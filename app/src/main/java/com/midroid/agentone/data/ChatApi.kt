@@ -1,7 +1,10 @@
 package com.midroid.agentone.data
 
+import android.content.Context
+import com.midroid.agentone.R
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONException
 import java.math.BigDecimal
 import java.net.HttpURLConnection
 import java.net.URL
@@ -13,11 +16,19 @@ import kotlinx.coroutines.Job
  * Pure helper that builds the JSON request body for a chat-completions endpoint,
  * parses JSON responses, parses OpenAI-compatible SSE stream lines, and parses
  * the `/models` endpoint.
- * This class has no Android dependencies and is unit-testable.
+ *
+ * Error handling uses [friendlyError] to produce short, user-safe messages and
+ * optional hint resource IDs. Network methods throw [ChatApiException] on
+ * non-2xx responses.
  */
 class ChatApi {
 
-    fun buildRequestBody(model: String, messages: List<ChatMessage>, stream: Boolean = true): String {
+    fun buildRequestBody(
+        model: String,
+        messages: List<ChatMessage>,
+        stream: Boolean = true,
+        maxTokens: Int = DEFAULT_MAX_TOKENS
+    ): String {
         val messagesArray = JSONArray()
         messages.forEach { message ->
             messagesArray.put(
@@ -31,6 +42,7 @@ class ChatApi {
             put("model", model)
             put("messages", messagesArray)
             put("stream", stream)
+            put("max_tokens", maxTokens)
         }.toString()
     }
 
@@ -107,6 +119,53 @@ class ChatApi {
     }
 
     /**
+     * Produces a user-friendly [ApiError] from an HTTP error response.
+     *
+     * The message is extracted from OpenAI/OpenRouter error JSON (`error.message`
+     * or a top-level `message`), masked to scheme+host for any URL, and truncated
+     * to roughly 200 characters. The raw response body is never included.
+     */
+    fun friendlyError(code: Int, body: String?): ApiError {
+        val extracted = extractErrorMessage(body)
+        val masked = maskUrls(extracted ?: "HTTP $code")
+        val message = truncateWithEllipsis(masked, 200)
+        val hintRes = when (code) {
+            401 -> R.string.error_hint_401
+            402 -> R.string.error_hint_402
+            429 -> R.string.error_hint_429
+            else -> null
+        }
+        return ApiError(code = code, message = message, hintRes = hintRes)
+    }
+
+    private fun extractErrorMessage(body: String?): String? {
+        if (body.isNullOrBlank()) return null
+        return try {
+            val root = JSONObject(body)
+            root.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+                ?: root.optString("message").takeIf { it.isNotBlank() }
+        } catch (_: JSONException) {
+            null
+        }
+    }
+
+    private fun maskUrls(text: String): String {
+        return URL_REGEX.replace(text) { match ->
+            val scheme = match.groupValues[1]
+            val host = match.groupValues[2]
+            "$scheme://$host/..."
+        }
+    }
+
+    private fun truncateWithEllipsis(text: String, maxLength: Int): String {
+        return if (text.length > maxLength) {
+            text.take(maxLength) + "…"
+        } else {
+            text
+        }
+    }
+
+    /**
      * Opens an OpenAI-compatible chat-completions stream using [HttpURLConnection].
      * Runs on [kotlinx.coroutines.Dispatchers.IO] via [onDispatchersIo].
      *
@@ -136,7 +195,7 @@ class ChatApi {
             connection.connectTimeout = 30_000
             connection.readTimeout = 60_000
 
-            val body = buildRequestBody(settings.model, history, stream = true)
+            val body = buildRequestBody(settings.model, history, stream = true, maxTokens = settings.maxTokens)
             connection.outputStream.use { os ->
                 os.write(body.toByteArray(Charsets.UTF_8))
                 os.flush()
@@ -145,8 +204,8 @@ class ChatApi {
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
                 val errorText = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?: "HTTP $responseCode"
-                throw RuntimeException("Server returned $responseCode: $errorText")
+                    ?: ""
+                throw ChatApiException(friendlyError(responseCode, errorText))
             }
 
             val contentType = connection.contentType ?: ""
@@ -187,7 +246,7 @@ class ChatApi {
 
     /**
      * Performs a GET request to `{baseUrl}/models` to verify connectivity.
-     * Returns a localized success message or throws an exception with the error details.
+     * Returns a localized success message or throws a [ChatApiException].
      */
     suspend fun testConnection(settings: Settings): String = onDispatchersIo {
         val url = URL("${settings.baseUrl.trimEnd('/')}/models")
@@ -201,8 +260,8 @@ class ChatApi {
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
                 val errorText = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?: "HTTP $responseCode"
-                throw RuntimeException(errorText)
+                    ?: ""
+                throw ChatApiException(friendlyError(responseCode, errorText))
             }
             // Read and discard body to complete the request cleanly.
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -227,8 +286,8 @@ class ChatApi {
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
                 val errorText = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?: "HTTP $responseCode"
-                throw RuntimeException(errorText)
+                    ?: ""
+                throw ChatApiException(friendlyError(responseCode, errorText))
             }
             val responseText = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             parseModels(responseText)
@@ -240,6 +299,8 @@ class ChatApi {
     companion object {
         private const val DATA_PREFIX = "data: "
         private const val DONE_MARKER = "[DONE]"
+        const val DEFAULT_MAX_TOKENS = 4096
+        private val URL_REGEX = Regex("""(https?)://([^/\s]+)(?:/[^\s]*)?""")
     }
 }
 
@@ -254,10 +315,31 @@ data class ModelInfo(
     val isFree: Boolean
 )
 
+data class ApiError(
+    val code: Int,
+    val message: String,
+    val hintRes: Int?
+)
+
+class ChatApiException(val apiError: ApiError) : RuntimeException(apiError.message)
+
 sealed class StreamParseResult {
     data class Content(val text: String) : StreamParseResult()
     data object Done : StreamParseResult()
     data object Ignore : StreamParseResult()
+}
+
+/**
+ * Formats an [ApiError] for display. Known HTTP codes show the server message
+ * plus a localized hint; other codes are prefixed with `HTTP CODE:`.
+ */
+fun formatApiError(context: Context, error: ApiError): String {
+    val hint = error.hintRes?.let { context.getString(it) }
+    return if (hint != null) {
+        "${error.message}\n$hint"
+    } else {
+        "HTTP ${error.code}: ${error.message}"
+    }
 }
 
 /**

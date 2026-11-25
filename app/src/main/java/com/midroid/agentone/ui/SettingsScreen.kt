@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
 import com.midroid.agentone.data.Settings
+import com.midroid.agentone.data.SettingsDataStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -49,11 +51,20 @@ fun SettingsScreen(
     var baseUrl by remember(settings.baseUrl) { mutableStateOf(settings.baseUrl) }
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var model by remember(settings.model) { mutableStateOf(settings.model) }
+    var maxTokensText by remember(settings.maxTokens) { mutableStateOf(settings.maxTokens.toString()) }
     var systemPrompt by remember(settings.systemPrompt) { mutableStateOf(settings.systemPrompt) }
     var showSaved by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     var isTesting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    fun parseMaxTokens(text: String): Int {
+        if (text.isBlank()) return SettingsDataStore.DEFAULT_MAX_TOKENS
+        val value = text.toIntOrNull() ?: return SettingsDataStore.DEFAULT_MAX_TOKENS
+        return if (value in 1..200000) value else SettingsDataStore.DEFAULT_MAX_TOKENS
+    }
+
+    val maxTokens = parseMaxTokens(maxTokensText)
 
     LaunchedEffect(showSaved) {
         if (showSaved) {
@@ -124,6 +135,19 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
+            value = maxTokensText,
+            onValueChange = { maxTokensText = it.filter { ch -> ch.isDigit() } },
+            label = { Text(stringResource(R.string.max_tokens_label)) },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions.Default.copy(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next
+            ),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
             value = systemPrompt,
             onValueChange = { systemPrompt = it },
             label = { Text(stringResource(R.string.system_prompt_label)) },
@@ -136,7 +160,7 @@ fun SettingsScreen(
 
         Button(
             onClick = {
-                onSave(Settings(baseUrl, apiKey, model, systemPrompt))
+                onSave(Settings(baseUrl, apiKey, model, systemPrompt, maxTokens))
                 showSaved = true
             },
             modifier = Modifier.fillMaxWidth()
@@ -150,7 +174,7 @@ fun SettingsScreen(
             onClick = {
                 scope.launch {
                     isTesting = true
-                    testResult = onTestConnection(Settings(baseUrl, apiKey, model, systemPrompt))
+                    testResult = onTestConnection(Settings(baseUrl, apiKey, model, systemPrompt, maxTokens))
                     isTesting = false
                 }
             },

@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.midroid.agentone.data.ChatApi
+import com.midroid.agentone.data.ChatApiException
 import com.midroid.agentone.data.ChatMessage
 import com.midroid.agentone.data.ModelInfo
 import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.SettingsDataStore
+import com.midroid.agentone.data.formatApiError
 import com.midroid.agentone.data.db.ConversationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -173,6 +175,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return try {
             ChatApi().testConnection(settings)
             getApplication<Application>().getString(R.string.connection_success)
+        } catch (e: ChatApiException) {
+            formatApiError(getApplication(), e.apiError)
         } catch (e: Exception) {
             e.message ?: getApplication<Application>().getString(R.string.connection_failed)
         }
@@ -240,7 +244,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         repository.addMessage(conversationId, "assistant", partial)
                     }
                 } else if (!isCancel) {
-                    _error.value = e.message ?: "Unknown error"
+                    _error.value = if (e is ChatApiException) {
+                        formatApiError(getApplication(), e.apiError)
+                    } else {
+                        e.message ?: "Unknown error"
+                    }
                 }
             } finally {
                 _isGenerating.value = false

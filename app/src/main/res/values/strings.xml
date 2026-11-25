@@ -17,7 +17,11 @@
     <string name="api_key_label">API key</string>
     <string name="model_label">Model</string>
     <string name="system_prompt_label">System prompt</string>
+    <string name="max_tokens_label">Max tokens</string>
     <string name="test_connection">Test connection</string>
+    <string name="error_hint_401">Check your API key in Settings.</string>
+    <string name="error_hint_402">Insufficient credits: choose a free model or lower Max tokens.</string>
+    <string name="error_hint_429">Rate limited, wait and retry.</string>
     <string name="connection_success">Connection successful</string>
     <string name="connection_failed">Connection failed</string>
     <string name="copied">Copied</string>

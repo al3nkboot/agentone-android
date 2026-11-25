@@ -8,10 +8,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziRule
+import com.midroid.agentone.data.ChatApi
 import com.midroid.agentone.data.ChatMessage
 import com.midroid.agentone.data.ModelInfo
 import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.db.Conversation
+import com.midroid.agentone.data.formatApiError
 import com.midroid.agentone.ui.AboutScreen
 import com.midroid.agentone.ui.ChatScreen
 import com.midroid.agentone.ui.DrawerContent
@@ -22,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -56,7 +59,8 @@ class ScreenshotTest {
         baseUrl = "https://openrouter.ai/api/v1",
         apiKey = "sk-test-key",
         model = "openrouter/auto",
-        systemPrompt = ""
+        systemPrompt = "",
+        maxTokens = 4096
     )
 
     private val markdownSampleMessages = listOf(
@@ -175,6 +179,44 @@ class ScreenshotTest {
                         isGenerating = false,
                         streamingContent = "",
                         error = null,
+                        model = "openrouter/auto",
+                        onSend = {},
+                        onStop = {},
+                        onNewChat = {},
+                        onSelectConversation = {},
+                        onRename = { _, _ -> },
+                        onDelete = {},
+                        onRegenerate = {},
+                        onOpenModelPicker = {},
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
+    fun chatError_ar_dark() {
+        val context = RuntimeEnvironment.getApplication()
+        val errorBody = """
+            {"error":{"message":"This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 3999. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account","code":402}}
+        """.trimIndent()
+        val errorText = formatApiError(context, ChatApi().friendlyError(402, errorBody))
+
+        composeTestRule.setContent {
+            AgentOneTheme(darkTheme = true, dynamicColor = false) {
+                MainScaffold(
+                    currentScreen = Screen.Chat,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    ChatScreen(
+                        conversations = sampleConversations,
+                        currentConversationId = 1,
+                        messages = listOf(ChatMessage("user", "مرحبًا")),
+                        isGenerating = false,
+                        streamingContent = "",
+                        error = errorText,
                         model = "openrouter/auto",
                         onSend = {},
                         onStop = {},

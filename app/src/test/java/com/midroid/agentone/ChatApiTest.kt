@@ -6,6 +6,7 @@ import com.midroid.agentone.data.StreamParseResult
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,6 +36,20 @@ class ChatApiTest {
         val last = array.getJSONObject(2)
         assertEquals("assistant", last.getString("role"))
         assertEquals("Hi there!", last.getString("content"))
+
+        assertEquals(4096, json.getInt("max_tokens"))
+    }
+
+    @Test
+    fun `buildRequestBody includes custom max_tokens`() {
+        val api = ChatApi()
+        val messages = listOf(ChatMessage("user", "Hello"))
+
+        val body = api.buildRequestBody("openrouter/auto", messages, stream = false, maxTokens = 2048)
+        val json = JSONObject(body)
+
+        assertEquals(2048, json.getInt("max_tokens"))
+        assertFalse(json.getBoolean("stream"))
     }
 
     @Test
@@ -158,5 +173,72 @@ class ChatApiTest {
         val models = api.parseModels(json)
         assertEquals(1, models.size)
         assertEquals("valid", models[0].id)
+    }
+
+    @Test
+    fun `friendlyError parses OpenRouter 402 JSON and masks URL`() {
+        val api = ChatApi()
+        val body = """
+            {"error":{"message":"This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 3999. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account","code":402}}
+        """.trimIndent()
+
+        val error = api.friendlyError(402, body)
+
+        assertEquals(402, error.code)
+        assertEquals(
+            "This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 3999. To increase, visit https://openrouter.ai/... and upgrade to a paid account",
+            error.message
+        )
+        assertFalse(error.message.contains("settings/credits"))
+        assertEquals(com.midroid.agentone.R.string.error_hint_402, error.hintRes)
+    }
+
+    @Test
+    fun `friendlyError parses 401 JSON`() {
+        val api = ChatApi()
+        val body = """{"error":{"message":"Incorrect API key provided: sk-****","type":"invalid_request_error"}}"""
+
+        val error = api.friendlyError(401, body)
+
+        assertEquals(401, error.code)
+        assertEquals("Incorrect API key provided: sk-****", error.message)
+        assertEquals(com.midroid.agentone.R.string.error_hint_401, error.hintRes)
+    }
+
+    @Test
+    fun `friendlyError handles 429`() {
+        val api = ChatApi()
+        val body = """{"error":{"message":"Rate limit exceeded"}}"""
+
+        val error = api.friendlyError(429, body)
+
+        assertEquals(429, error.code)
+        assertEquals("Rate limit exceeded", error.message)
+        assertEquals(com.midroid.agentone.R.string.error_hint_429, error.hintRes)
+    }
+
+    @Test
+    fun `friendlyError tolerates non-JSON body`() {
+        val api = ChatApi()
+        val error = api.friendlyError(500, "<html>Server Error</html>")
+
+        assertEquals(500, error.code)
+        assertEquals("HTTP 500", error.message)
+        assertNull(error.hintRes)
+    }
+
+    @Test
+    fun `friendlyError truncates very long message`() {
+        val api = ChatApi()
+        val longMessage = "a".repeat(300)
+        val body = """{"error":{"message":"$longMessage"}}"""
+
+        val error = api.friendlyError(400, body)
+
+        assertEquals(400, error.code)
+        assertEquals(201, error.message.length)
+        assertTrue(error.message.startsWith("a".repeat(200)))
+        assertTrue(error.message.endsWith("…"))
+        assertNull(error.hintRes)
     }
 }

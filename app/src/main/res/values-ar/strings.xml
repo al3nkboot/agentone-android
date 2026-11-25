@@ -17,7 +17,11 @@
     <string name="api_key_label">مفتاح API</string>
     <string name="model_label">النموذج</string>
     <string name="system_prompt_label">تعليمات النظام</string>
+    <string name="max_tokens_label">الحد الأقصى للرموز</string>
     <string name="test_connection">اختبار الاتصال</string>
+    <string name="error_hint_401">تحقق من مفتاح API في الإعدادات.</string>
+    <string name="error_hint_402">الرصيد غير كافٍ: اختر نموذجًا مجانيًا أو قلّل الحد الأقصى للرموز.</string>
+    <string name="error_hint_429">تم تجاوز الحد المسموح، انتظر ثم أعد المحاولة.</string>
     <string name="connection_success">تم الاتصال بنجاح</string>
     <string name="connection_failed">فشل الاتصال</string>
     <string name="copied">تم النسخ</string>
