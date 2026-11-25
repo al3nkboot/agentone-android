@@ -75,9 +75,9 @@ private fun HeadingNode(node: MarkdownNode.Heading, baseStyle: TextStyle) {
     val text = node.spans.toPlainText()
     DirectionalBlock(text) {
         val textStyle = when (node.level) {
-            1 -> MaterialTheme.typography.titleLarge
-            2 -> MaterialTheme.typography.titleMedium
-            else -> MaterialTheme.typography.titleSmall
+            1 -> MaterialTheme.typography.headlineSmall
+            2 -> MaterialTheme.typography.titleLarge
+            else -> MaterialTheme.typography.titleMedium
         }.copy(fontWeight = FontWeight.Bold)
         Text(
             text = spansToAnnotatedString(
@@ -242,7 +242,9 @@ private fun List<Span>.toPlainText(): String = buildString {
 private fun DirectionalBlock(text: String, content: @Composable () -> Unit) {
     val layoutDirection = resolveTextDirection(text) ?: LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-        content()
+        Box(modifier = Modifier.fillMaxWidth()) {
+            content()
+        }
     }
 }
 
