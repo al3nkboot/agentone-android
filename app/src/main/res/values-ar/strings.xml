@@ -8,6 +8,7 @@
     <string name="send">إرسال</string>
     <string name="loading">يفكر…</string>
     <string name="error">خطأ: %1$s</string>
+    <string name="error_missing_api_key">يُرجى إضافة مفتاح API الخاص بك في الإعدادات.</string>
     <string name="base_url_label">عنوان URL الأساسي</string>
     <string name="api_key_label">مفتاح API</string>
     <string name="model_label">النموذج</string>

@@ -1,5 +1,7 @@
 package com.midroid.agentone
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziRule
@@ -45,58 +47,115 @@ class ScreenshotTest {
     )
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun chatScreen_en() {
         composeTestRule.setContent {
             AgentOneTheme {
-                ChatScreen(settings = sampleSettings, initialMessages = sampleMessages)
+                MainScaffold(
+                    currentScreen = Screen.Chat,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    ChatScreen(
+                        messages = sampleMessages,
+                        isLoading = false,
+                        error = null,
+                        onSend = {},
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }
 
     @Test
-    @Config(qualifiers = "ar")
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
     fun chatScreen_ar() {
         composeTestRule.setContent {
             AgentOneTheme {
-                ChatScreen(settings = sampleSettings, initialMessages = sampleMessages)
+                MainScaffold(
+                    currentScreen = Screen.Chat,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    ChatScreen(
+                        messages = sampleMessages,
+                        isLoading = false,
+                        error = null,
+                        onSend = {},
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun settingsScreen_en() {
         composeTestRule.setContent {
             AgentOneTheme {
-                SettingsScreen(settings = sampleSettings, onSave = {})
+                MainScaffold(
+                    currentScreen = Screen.Settings,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    SettingsScreen(
+                        settings = sampleSettings,
+                        onSave = {},
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }
 
     @Test
-    @Config(qualifiers = "ar")
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
     fun settingsScreen_ar() {
         composeTestRule.setContent {
             AgentOneTheme {
-                SettingsScreen(settings = sampleSettings, onSave = {})
+                MainScaffold(
+                    currentScreen = Screen.Settings,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    SettingsScreen(
+                        settings = sampleSettings,
+                        onSave = {},
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun aboutScreen_en() {
         composeTestRule.setContent {
             AgentOneTheme {
-                AboutScreen()
+                MainScaffold(
+                    currentScreen = Screen.About,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    AboutScreen(
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }
 
     @Test
-    @Config(qualifiers = "ar")
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
     fun aboutScreen_ar() {
         composeTestRule.setContent {
             AgentOneTheme {
-                AboutScreen()
+                MainScaffold(
+                    currentScreen = Screen.About,
+                    onSelectScreen = {}
+                ) { innerPadding ->
+                    AboutScreen(
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         }
     }

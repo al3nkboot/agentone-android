@@ -25,41 +25,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
-import com.midroid.agentone.data.ChatApi
 import com.midroid.agentone.data.ChatMessage
-import com.midroid.agentone.data.Settings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
+import com.midroid.agentone.ui.theme.AgentOneTheme
+import com.midroid.agentone.ui.theme.AssistantBubble
+import com.midroid.agentone.ui.theme.UserBubble
 
 @Composable
 fun ChatScreen(
-    settings: Settings,
-    modifier: Modifier = Modifier,
-    initialMessages: List<ChatMessage> = emptyList()
+    messages: List<ChatMessage>,
+    isLoading: Boolean,
+    error: String?,
+    onSend: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    val messages = remember { mutableStateListOf<ChatMessage>().apply { addAll(initialMessages) } }
     var input by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
@@ -77,7 +69,7 @@ fun ChatScreen(
             }
         }
 
-        if (loading) {
+        if (isLoading) {
             Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
@@ -102,22 +94,20 @@ fun ChatScreen(
                 placeholder = { Text(stringResource(R.string.message_hint)) },
                 keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = {
-                    sendMessage(input, settings, messages, scope, { loading = it }, { error = it }) {
-                        input = ""
-                        keyboardController?.hide()
-                    }
+                    onSend(input)
+                    input = ""
+                    keyboardController?.hide()
                 }),
                 singleLine = false,
                 maxLines = 4
             )
             IconButton(
                 onClick = {
-                    sendMessage(input, settings, messages, scope, { loading = it }, { error = it }) {
-                        input = ""
-                        keyboardController?.hide()
-                    }
+                    onSend(input)
+                    input = ""
+                    keyboardController?.hide()
                 },
-                enabled = input.isNotBlank() && !loading
+                enabled = input.isNotBlank() && !isLoading
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
             }
@@ -135,9 +125,9 @@ fun MessageBubble(message: ChatMessage) {
         Card(
             colors = CardDefaults.cardColors(
                 containerColor = if (isUser) {
-                    com.midroid.agentone.ui.theme.UserBubble
+                    UserBubble
                 } else {
-                    com.midroid.agentone.ui.theme.AssistantBubble
+                    AssistantBubble
                 }
             ),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -151,69 +141,18 @@ fun MessageBubble(message: ChatMessage) {
     }
 }
 
-private fun sendMessage(
-    text: String,
-    settings: Settings,
-    messages: MutableList<ChatMessage>,
-    scope: kotlinx.coroutines.CoroutineScope,
-    setLoading: (Boolean) -> Unit,
-    setError: (String?) -> Unit,
-    onSent: () -> Unit
-) {
-    val trimmed = text.trim()
-    if (trimmed.isEmpty()) return
-
-    messages.add(ChatMessage("user", trimmed))
-    onSent()
-    setLoading(true)
-    setError(null)
-
-    val history = messages.toList()
-    scope.launch {
-        try {
-            val reply = withContext(Dispatchers.IO) {
-                fetchCompletion(settings, history)
-            }
-            messages.add(ChatMessage("assistant", reply))
-        } catch (e: Exception) {
-            setError(e.message ?: "Unknown error")
-        } finally {
-            setLoading(false)
-        }
-    }
-}
-
-private fun fetchCompletion(settings: Settings, history: List<ChatMessage>): String {
-    val url = URL("${settings.baseUrl.trimEnd('/')}/chat/completions")
-    val connection = url.openConnection() as HttpURLConnection
-    return try {
-        connection.requestMethod = "POST"
-        connection.setRequestProperty("Content-Type", "application/json")
-        connection.setRequestProperty("Authorization", "Bearer ${settings.apiKey}")
-        connection.doOutput = true
-        connection.useCaches = false
-        connection.connectTimeout = 30_000
-        connection.readTimeout = 60_000
-
-        val body = ChatApi().buildRequestBody(settings.model, history)
-        connection.outputStream.use { os ->
-            os.write(body.toByteArray(Charsets.UTF_8))
-            os.flush()
-        }
-
-        val responseCode = connection.responseCode
-        val responseText = if (responseCode in 200..299) {
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } else {
-            connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "HTTP $responseCode"
-        }
-
-        if (responseCode !in 200..299) {
-            throw RuntimeException("Server returned $responseCode: $responseText")
-        }
-
-        ChatApi().parseResponse(responseText)
-    } finally {
-        connection.disconnect()
+@Preview
+@Composable
+private fun ChatScreenPreview() {
+    AgentOneTheme {
+        ChatScreen(
+            messages = listOf(
+                ChatMessage("user", "What can you do?"),
+                ChatMessage("assistant", "I can answer questions, help with writing, and more.")
+            ),
+            isLoading = false,
+            error = null,
+            onSend = {}
+        )
     }
 }

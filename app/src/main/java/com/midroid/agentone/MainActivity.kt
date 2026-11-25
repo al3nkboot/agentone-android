@@ -4,10 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -20,10 +21,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.midroid.agentone.data.Settings
 import com.midroid.agentone.ui.AboutScreen
 import com.midroid.agentone.ui.ChatScreen
 import com.midroid.agentone.ui.SettingsScreen
-import com.midroid.agentone.data.Settings
 import com.midroid.agentone.ui.theme.AgentOneTheme
 
 class MainActivity : ComponentActivity() {
@@ -45,34 +46,20 @@ fun MainScreen() {
     val viewModel: MainViewModel = viewModel()
     val currentScreen by viewModel.currentScreen.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = Settings())
+    val messages by viewModel.messages.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val error by viewModel.error.collectAsState()
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = currentScreen == Screen.Chat,
-                    onClick = { viewModel.selectScreen(Screen.Chat) },
-                    icon = { Icon(Icons.Filled.MailOutline, contentDescription = stringResource(R.string.chat)) },
-                    label = { Text(stringResource(R.string.chat)) }
-                )
-                NavigationBarItem(
-                    selected = currentScreen == Screen.Settings,
-                    onClick = { viewModel.selectScreen(Screen.Settings) },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings)) },
-                    label = { Text(stringResource(R.string.settings)) }
-                )
-                NavigationBarItem(
-                    selected = currentScreen == Screen.About,
-                    onClick = { viewModel.selectScreen(Screen.About) },
-                    icon = { Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about)) },
-                    label = { Text(stringResource(R.string.about)) }
-                )
-            }
-        }
+    MainScaffold(
+        currentScreen = currentScreen,
+        onSelectScreen = { viewModel.selectScreen(it) }
     ) { innerPadding ->
         when (currentScreen) {
             Screen.Chat -> ChatScreen(
-                settings = settings,
+                messages = messages,
+                isLoading = isLoading,
+                error = error,
+                onSend = { viewModel.sendMessage(it, settings) },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.Settings -> SettingsScreen(
@@ -85,4 +72,39 @@ fun MainScreen() {
             )
         }
     }
+}
+
+@Composable
+fun MainScaffold(
+    currentScreen: Screen,
+    onSelectScreen: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (PaddingValues) -> Unit
+) {
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = currentScreen == Screen.Chat,
+                    onClick = { onSelectScreen(Screen.Chat) },
+                    icon = { Icon(Icons.Filled.MailOutline, contentDescription = stringResource(R.string.chat)) },
+                    label = { Text(stringResource(R.string.chat)) }
+                )
+                NavigationBarItem(
+                    selected = currentScreen == Screen.Settings,
+                    onClick = { onSelectScreen(Screen.Settings) },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings)) },
+                    label = { Text(stringResource(R.string.settings)) }
+                )
+                NavigationBarItem(
+                    selected = currentScreen == Screen.About,
+                    onClick = { onSelectScreen(Screen.About) },
+                    icon = { Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about)) },
+                    label = { Text(stringResource(R.string.about)) }
+                )
+            }
+        },
+        content = content
+    )
 }

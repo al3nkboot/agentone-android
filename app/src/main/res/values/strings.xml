@@ -8,6 +8,7 @@
     <string name="send">Send</string>
     <string name="loading">Thinking…</string>
     <string name="error">Error: %1$s</string>
+    <string name="error_missing_api_key">Please add your API key in Settings.</string>
     <string name="base_url_label">Base URL</string>
     <string name="api_key_label">API key</string>
     <string name="model_label">Model</string>
