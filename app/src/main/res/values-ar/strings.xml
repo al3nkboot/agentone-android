@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AgentOne</string>
+    <string name="chat">المحادثة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="about">حول</string>
+    <string name="message_hint">اكتب رسالة…</string>
+    <string name="send">إرسال</string>
+    <string name="loading">يفكر…</string>
+    <string name="error">خطأ: %1$s</string>
+    <string name="base_url_label">عنوان URL الأساسي</string>
+    <string name="api_key_label">مفتاح API</string>
+    <string name="model_label">النموذج</string>
+    <string name="support_link">الدعم: https://paypal.me/Midroid5G</string>
+    <string name="based_on">مستند إلى AgentOne بواسطة The-Best-Codes — https://github.com/The-Best-Codes/agent-one</string>
+    <string name="license">مرخص بموجب GNU AGPL-3.0. الكود المصدري متاح.</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="user">أنت</string>
+    <string name="assistant">المساعد</string>
+</resources>
