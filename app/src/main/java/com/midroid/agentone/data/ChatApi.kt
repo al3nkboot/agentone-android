@@ -2,12 +2,17 @@ package com.midroid.agentone.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.math.BigDecimal
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.Job
 
 /**
  * Pure helper that builds the JSON request body for a chat-completions endpoint,
- * parses JSON responses, and parses OpenAI-compatible SSE stream lines.
+ * parses JSON responses, parses OpenAI-compatible SSE stream lines, and parses
+ * the `/models` endpoint.
  * This class has no Android dependencies and is unit-testable.
  */
 class ChatApi {
@@ -67,6 +72,41 @@ class ChatApi {
     }
 
     /**
+     * Parses the OpenAI-compatible `/models` endpoint response into a list of
+     * [ModelInfo]. The function is pure and does not perform any I/O.
+     *
+     * A model is considered free when its `id` ends with `:free` or when both
+     * `pricing.prompt` and `pricing.completion` are present and parse to zero.
+     */
+    fun parseModels(json: String): List<ModelInfo> {
+        return try {
+            parseModelsInternal(json)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun parseModelsInternal(json: String): List<ModelInfo> {
+        val root = JSONObject(json)
+        val data = root.optJSONArray("data") ?: return emptyList()
+        val models = mutableListOf<ModelInfo>()
+        for (i in 0 until data.length()) {
+            val obj = data.optJSONObject(i) ?: continue
+            val id = obj.optString("id", "").takeIf { it.isNotBlank() } ?: continue
+            val name = obj.optString("name", "").ifBlank { id }
+            val pricing = obj.optJSONObject("pricing")
+            val promptPrice = pricing?.optString("prompt")?.takeIf { it.isNotBlank() }?.toBigDecimalOrNull()
+            val completionPrice = pricing?.optString("completion")?.takeIf { it.isNotBlank() }?.toBigDecimalOrNull()
+            val isFree = id.endsWith(":free") ||
+                (promptPrice != null && completionPrice != null &&
+                    promptPrice.compareTo(BigDecimal.ZERO) == 0 &&
+                    completionPrice.compareTo(BigDecimal.ZERO) == 0)
+            models.add(ModelInfo(id = id, name = name, isFree = isFree))
+        }
+        return models
+    }
+
+    /**
      * Opens an OpenAI-compatible chat-completions stream using [HttpURLConnection].
      * Runs on [kotlinx.coroutines.Dispatchers.IO] via [onDispatchersIo].
      *
@@ -84,6 +124,9 @@ class ChatApi {
         val url = URL("${settings.baseUrl.trimEnd('/')}/chat/completions")
         val connection = url.openConnection() as HttpURLConnection
         val fullText = StringBuilder()
+        val cancellationHandle = currentCoroutineContext()[Job]?.invokeOnCompletion {
+            connection.disconnect()
+        }
         try {
             connection.requestMethod = "POST"
             connection.setRequestProperty("Content-Type", "application/json")
@@ -108,6 +151,7 @@ class ChatApi {
 
             val contentType = connection.contentType ?: ""
             if (!contentType.contains("text/event-stream", ignoreCase = true)) {
+                currentCoroutineContext().ensureActive()
                 val responseText = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val content = parseResponse(responseText)
                 if (content.isNotEmpty()) {
@@ -120,8 +164,10 @@ class ChatApi {
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 var line: String?
                 while (true) {
+                    currentCoroutineContext().ensureActive()
                     line = reader.readLine()
                     if (line == null) break
+                    currentCoroutineContext().ensureActive()
                     when (val result = parseStreamLine(line)) {
                         is StreamParseResult.Content -> {
                             fullText.append(result.text)
@@ -134,6 +180,7 @@ class ChatApi {
             }
             fullText.toString()
         } finally {
+            cancellationHandle?.dispose()
             connection.disconnect()
         }
     }
@@ -165,6 +212,31 @@ class ChatApi {
         }
     }
 
+    /**
+     * Fetches the list of available models from `{baseUrl}/models`.
+     */
+    suspend fun fetchModels(settings: Settings): List<ModelInfo> = onDispatchersIo {
+        val url = URL("${settings.baseUrl.trimEnd('/')}/models")
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Authorization", "Bearer ${settings.apiKey}")
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 30_000
+
+            val responseCode = connection.responseCode
+            if (responseCode !in 200..299) {
+                val errorText = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: "HTTP $responseCode"
+                throw RuntimeException(errorText)
+            }
+            val responseText = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            parseModels(responseText)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     companion object {
         private const val DATA_PREFIX = "data: "
         private const val DONE_MARKER = "[DONE]"
@@ -174,6 +246,12 @@ class ChatApi {
 data class ChatMessage(
     val role: String,
     val content: String
+)
+
+data class ModelInfo(
+    val id: String,
+    val name: String,
+    val isFree: Boolean
 )
 
 sealed class StreamParseResult {

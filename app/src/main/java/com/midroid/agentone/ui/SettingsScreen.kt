@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ fun SettingsScreen(
     settings: Settings,
     onSave: (Settings) -> Unit,
     onTestConnection: suspend (Settings) -> String,
+    onOpenModelPicker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var baseUrl by remember(settings.baseUrl) { mutableStateOf(settings.baseUrl) }
@@ -100,14 +102,25 @@ fun SettingsScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedTextField(
-            value = model,
-            onValueChange = { model = it },
-            label = { Text(stringResource(R.string.model_label)) },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
-            singleLine = true
-        )
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = model,
+                onValueChange = { model = it },
+                label = { Text(stringResource(R.string.model_label)) },
+                modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
+                singleLine = true
+            )
+            TextButton(
+                onClick = onOpenModelPicker,
+                modifier = Modifier.padding(start = 8.dp)
+            ) {
+                Text(stringResource(R.string.choose))
+            }
+        }
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(

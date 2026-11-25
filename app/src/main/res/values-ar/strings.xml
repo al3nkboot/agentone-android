@@ -40,4 +40,11 @@
     <string name="delete_conversation_message">سيؤدي ذلك إلى حذف المحادثة ورسائلها نهائيًا.</string>
     <string name="open_history">فتح السجل</string>
     <string name="unnamed_chat">محادثة بلا عنوان</string>
+    <string name="choose_model">اختر نموذجًا</string>
+    <string name="search_models">البحث في النماذج</string>
+    <string name="free_only">المجانية فقط</string>
+    <string name="choose">اختيار</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="no_models">لا توجد نماذج</string>
+    <string name="free">مجاني</string>
 </resources>

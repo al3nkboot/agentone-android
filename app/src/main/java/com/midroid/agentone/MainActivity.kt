@@ -18,12 +18,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.midroid.agentone.data.Settings
 import com.midroid.agentone.ui.AboutScreen
 import com.midroid.agentone.ui.ChatScreen
+import com.midroid.agentone.ui.ModelPickerBottomSheet
 import com.midroid.agentone.ui.SettingsScreen
 import com.midroid.agentone.ui.theme.AgentOneTheme
 
@@ -52,6 +56,7 @@ fun MainScreen() {
     val isGenerating by viewModel.isGenerating.collectAsState()
     val streamingContent by viewModel.streamingContent.collectAsState()
     val error by viewModel.error.collectAsState()
+    var showModelPicker by remember { mutableStateOf(false) }
 
     MainScaffold(
         currentScreen = currentScreen,
@@ -65,6 +70,7 @@ fun MainScreen() {
                 isGenerating = isGenerating,
                 streamingContent = streamingContent,
                 error = error,
+                model = settings.model,
                 onSend = { viewModel.sendMessage(it, settings) },
                 onStop = { viewModel.stopGeneration() },
                 onNewChat = { viewModel.newChat(settings) },
@@ -72,18 +78,30 @@ fun MainScreen() {
                 onRename = { id, title -> viewModel.renameConversation(id, title) },
                 onDelete = { viewModel.deleteConversation(it) },
                 onRegenerate = { viewModel.regenerateLastAssistantMessage(settings) },
+                onOpenModelPicker = { showModelPicker = true },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.Settings -> SettingsScreen(
                 settings = settings,
                 onSave = { viewModel.saveSettings(it) },
                 onTestConnection = { viewModel.testConnection(it) },
+                onOpenModelPicker = { showModelPicker = true },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.About -> AboutScreen(
                 modifier = Modifier.padding(innerPadding)
             )
         }
+    }
+
+    if (showModelPicker) {
+        ModelPickerBottomSheet(
+            settings = settings,
+            selectedModelId = settings.model,
+            onFetchModels = { viewModel.fetchModels(it) },
+            onModelSelected = { viewModel.saveSettings(settings.copy(model = it)) },
+            onDismiss = { showModelPicker = false }
+        )
     }
 }
 

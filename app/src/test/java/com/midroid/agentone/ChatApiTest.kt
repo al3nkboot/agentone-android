@@ -5,6 +5,7 @@ import com.midroid.agentone.data.ChatMessage
 import com.midroid.agentone.data.StreamParseResult
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,5 +85,78 @@ class ChatApiTest {
         val api = ChatApi()
         assertTrue(api.parseStreamLine("data: not json") is StreamParseResult.Ignore)
         assertTrue(api.parseStreamLine("data: {}") is StreamParseResult.Ignore)
+    }
+
+    @Test
+    fun `parseModels extracts id name and free flag`() {
+        val api = ChatApi()
+        val json = """
+            {
+              "data": [
+                { "id": "gpt-4o", "name": "GPT-4o" },
+                { "id": "qwen2.5:free", "name": "Qwen 2.5" },
+                { "id": "paid-model", "name": "Paid", "pricing": { "prompt": "0.000001", "completion": "0.000002" } }
+              ]
+            }
+        """.trimIndent()
+
+        val models = api.parseModels(json)
+        assertEquals(3, models.size)
+
+        val gpt = models[0]
+        assertEquals("gpt-4o", gpt.id)
+        assertEquals("GPT-4o", gpt.name)
+        assertFalse(gpt.isFree)
+
+        val qwen = models[1]
+        assertEquals("qwen2.5:free", qwen.id)
+        assertEquals("Qwen 2.5", qwen.name)
+        assertTrue(qwen.isFree)
+
+        val paid = models[2]
+        assertEquals("paid-model", paid.id)
+        assertEquals("Paid", paid.name)
+        assertFalse(paid.isFree)
+    }
+
+    @Test
+    fun `parseModels marks zero priced models as free`() {
+        val api = ChatApi()
+        val json = """
+            {
+              "data": [
+                { "id": "zero", "name": "Zero", "pricing": { "prompt": "0", "completion": "0" } },
+                { "id": "zero-dot-zero", "name": "Zero", "pricing": { "prompt": "0.0", "completion": "0.0000" } }
+              ]
+            }
+        """.trimIndent()
+
+        val models = api.parseModels(json)
+        assertEquals(2, models.size)
+        assertTrue(models.all { it.isFree })
+    }
+
+    @Test
+    fun `parseModels returns empty list for invalid json`() {
+        val api = ChatApi()
+        assertTrue(api.parseModels("{}").isEmpty())
+        assertTrue(api.parseModels("not json").isEmpty())
+    }
+
+    @Test
+    fun `parseModels skips entries without id`() {
+        val api = ChatApi()
+        val json = """
+            {
+              "data": [
+                { "name": "No id" },
+                { "id": "valid", "name": "Valid" }
+              ]
+            }
+        """.trimIndent()
+
+        val models = api.parseModels(json)
+        assertEquals(1, models.size)
+        assertEquals("valid", models[0].id)
     }
 }

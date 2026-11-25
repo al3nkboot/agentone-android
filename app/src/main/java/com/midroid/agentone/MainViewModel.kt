@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.midroid.agentone.data.ChatApi
 import com.midroid.agentone.data.ChatMessage
+import com.midroid.agentone.data.ModelInfo
 import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.SettingsDataStore
 import com.midroid.agentone.data.db.ConversationRepository
@@ -175,6 +176,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             e.message ?: getApplication<Application>().getString(R.string.connection_failed)
         }
+    }
+
+    suspend fun fetchModels(settings: Settings): List<ModelInfo> {
+        return ChatApi().fetchModels(settings)
     }
 
     private fun postMessageAndFetch(conversationId: Long, text: String, settings: Settings) {

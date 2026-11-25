@@ -40,4 +40,11 @@
     <string name="delete_conversation_message">This will permanently delete the conversation and its messages.</string>
     <string name="open_history">Open history</string>
     <string name="unnamed_chat">Untitled chat</string>
+    <string name="choose_model">Choose model</string>
+    <string name="search_models">Search models</string>
+    <string name="free_only">Free only</string>
+    <string name="choose">Choose</string>
+    <string name="retry">Retry</string>
+    <string name="no_models">No models found</string>
+    <string name="free">Free</string>
 </resources>

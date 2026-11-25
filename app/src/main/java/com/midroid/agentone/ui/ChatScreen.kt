@@ -3,6 +3,7 @@ package com.midroid.agentone.ui
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +80,7 @@ fun ChatScreen(
     isGenerating: Boolean,
     streamingContent: String,
     error: String?,
+    model: String,
     onSend: (String) -> Unit,
     onStop: () -> Unit,
     onNewChat: () -> Unit,
@@ -86,6 +88,7 @@ fun ChatScreen(
     onRename: (Long, String) -> Unit,
     onDelete: (Long) -> Unit,
     onRegenerate: () -> Unit,
+    onOpenModelPicker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -127,7 +130,21 @@ fun ChatScreen(
             modifier = modifier,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = {
+                        Column(
+                            modifier = Modifier.clickable(
+                                onClick = onOpenModelPicker,
+                                onClickLabel = stringResource(R.string.choose_model)
+                            )
+                        ) {
+                            Text(stringResource(R.string.app_name))
+                            Text(
+                                text = model,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
                     navigationIcon = {
                         IconButton(
                             onClick = { scope.launch { drawerState.open() } }
@@ -328,7 +345,7 @@ private fun copyToClipboard(clipboardManager: ClipboardManager, text: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DrawerContent(
+internal fun DrawerContent(
     conversations: List<Conversation>,
     currentConversationId: Long?,
     onNewChat: () -> Unit,
@@ -478,13 +495,15 @@ private fun ChatScreenPreview() {
             isGenerating = false,
             streamingContent = "",
             error = null,
+            model = "openrouter/auto",
             onSend = {},
             onStop = {},
             onNewChat = {},
             onSelectConversation = {},
             onRename = { _, _ -> },
             onDelete = {},
-            onRegenerate = {}
+            onRegenerate = {},
+            onOpenModelPicker = {}
         )
     }
 }
