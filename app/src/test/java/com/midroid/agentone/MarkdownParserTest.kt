@@ -1,10 +1,13 @@
 package com.midroid.agentone
 
+import androidx.compose.ui.unit.LayoutDirection
 import com.midroid.agentone.ui.MarkdownNode
 import com.midroid.agentone.ui.Span
 import com.midroid.agentone.ui.parseInline
 import com.midroid.agentone.ui.parseMarkdown
+import com.midroid.agentone.ui.resolveTextDirection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +94,40 @@ class MarkdownParserTest {
         assertEquals("bold", (spans[0] as Span.Bold).text)
         assertEquals(" and ", (spans[1] as Span.Plain).text)
         assertEquals("italic", (spans[2] as Span.Italic).text)
+    }
+
+    @Test
+    fun `resolveTextDirection returns Ltr for English`() {
+        assertEquals(LayoutDirection.Ltr, resolveTextDirection("Hello world"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns Rtl for Arabic`() {
+        assertEquals(LayoutDirection.Rtl, resolveTextDirection("مرحبا بالعالم"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns Rtl for Hebrew`() {
+        assertEquals(LayoutDirection.Rtl, resolveTextDirection("שלום עולם"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns null for neutral text`() {
+        assertNull(resolveTextDirection("12345 !@#$%"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns Ltr when English precedes Arabic`() {
+        assertEquals(LayoutDirection.Ltr, resolveTextDirection("Hello مرحبا"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns Rtl when Arabic precedes English`() {
+        assertEquals(LayoutDirection.Rtl, resolveTextDirection("مرحبا Hello"))
+    }
+
+    @Test
+    fun `resolveTextDirection returns null for empty string`() {
+        assertNull(resolveTextDirection(""))
     }
 }

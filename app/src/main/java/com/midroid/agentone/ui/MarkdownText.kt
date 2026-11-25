@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -69,47 +72,56 @@ private fun rememberMarkdown(text: String): List<MarkdownNode> {
 
 @Composable
 private fun HeadingNode(node: MarkdownNode.Heading, baseStyle: TextStyle) {
-    val textStyle = when (node.level) {
-        1 -> MaterialTheme.typography.headlineLarge
-        2 -> MaterialTheme.typography.headlineMedium
-        else -> MaterialTheme.typography.headlineSmall
+    val text = node.spans.toPlainText()
+    DirectionalBlock(text) {
+        val textStyle = when (node.level) {
+            1 -> MaterialTheme.typography.titleLarge
+            2 -> MaterialTheme.typography.titleMedium
+            else -> MaterialTheme.typography.titleSmall
+        }.copy(fontWeight = FontWeight.Bold)
+        Text(
+            text = spansToAnnotatedString(
+                node.spans,
+                inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            ),
+            style = textStyle.merge(baseStyle.copy(textDirection = TextDirection.Content))
+        )
     }
-    Text(
-        text = spansToAnnotatedString(
-            node.spans,
-            inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        ),
-        style = textStyle.merge(baseStyle.copy(textDirection = TextDirection.Content))
-    )
 }
 
 @Composable
 private fun ParagraphNode(node: MarkdownNode.Paragraph, baseStyle: TextStyle) {
-    Text(
-        text = spansToAnnotatedString(
-            node.spans,
-            inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        ),
-        style = baseStyle.copy(textDirection = TextDirection.Content)
-    )
+    val text = node.spans.toPlainText()
+    DirectionalBlock(text) {
+        Text(
+            text = spansToAnnotatedString(
+                node.spans,
+                inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            ),
+            style = baseStyle.copy(textDirection = TextDirection.Content)
+        )
+    }
 }
 
 @Composable
 private fun BulletListNode(node: MarkdownNode.BulletList, baseStyle: TextStyle) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         node.items.forEach { itemSpans ->
-            Row {
-                Text(
-                    text = "\u2022 ",
-                    style = baseStyle.copy(textDirection = TextDirection.Content)
-                )
-                Text(
-                    text = spansToAnnotatedString(
-                        itemSpans,
-                        inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                    ),
-                    style = baseStyle.copy(textDirection = TextDirection.Content)
-                )
+            val itemText = itemSpans.toPlainText()
+            DirectionalBlock(itemText) {
+                Row {
+                    Text(
+                        text = "\u2022 ",
+                        style = baseStyle.copy(textDirection = TextDirection.Content)
+                    )
+                    Text(
+                        text = spansToAnnotatedString(
+                            itemSpans,
+                            inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        ),
+                        style = baseStyle.copy(textDirection = TextDirection.Content)
+                    )
+                }
             }
         }
     }
@@ -119,18 +131,21 @@ private fun BulletListNode(node: MarkdownNode.BulletList, baseStyle: TextStyle) 
 private fun NumberedListNode(node: MarkdownNode.NumberedList, baseStyle: TextStyle) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         node.items.forEachIndexed { index, itemSpans ->
-            Row {
-                Text(
-                    text = "${index + 1}. ",
-                    style = baseStyle.copy(textDirection = TextDirection.Content)
-                )
-                Text(
-                    text = spansToAnnotatedString(
-                        itemSpans,
-                        inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                    ),
-                    style = baseStyle.copy(textDirection = TextDirection.Content)
-                )
+            val itemText = itemSpans.toPlainText()
+            DirectionalBlock(itemText) {
+                Row {
+                    Text(
+                        text = "${index + 1}. ",
+                        style = baseStyle.copy(textDirection = TextDirection.Content)
+                    )
+                    Text(
+                        text = spansToAnnotatedString(
+                            itemSpans,
+                            inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        ),
+                        style = baseStyle.copy(textDirection = TextDirection.Content)
+                    )
+                }
             }
         }
     }
@@ -141,37 +156,39 @@ private fun CodeBlockNode(node: MarkdownNode.CodeBlock) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.surfaceContainerHighest
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            .padding(vertical = 4.dp)
-    ) {
-        Row(
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.Top
+                .background(background)
+                .padding(vertical = 4.dp)
         ) {
-            Text(
-                text = node.code,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
-                    textDirection = TextDirection.Ltr
-                ),
-                modifier = Modifier.padding(12.dp),
-                softWrap = false
-            )
-            IconButton(
-                onClick = {
-                    copyToClipboard(clipboardManager, node.code)
-                    Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.Top
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_copy),
-                    contentDescription = null
+                Text(
+                    text = node.code,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        textDirection = TextDirection.Ltr
+                    ),
+                    modifier = Modifier.padding(12.dp),
+                    softWrap = false
                 )
+                IconButton(
+                    onClick = {
+                        copyToClipboard(clipboardManager, node.code)
+                        Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_copy),
+                        contentDescription = null
+                    )
+                }
             }
         }
     }
@@ -205,6 +222,46 @@ private fun spansToAnnotatedString(
             }
         }
     }
+}
+
+private fun List<Span>.toPlainText(): String = buildString {
+    for (span in this@toPlainText) {
+        append(
+            when (span) {
+                is Span.Plain -> span.text
+                is Span.Bold -> span.text
+                is Span.Italic -> span.text
+                is Span.InlineCode -> span.text
+                is Span.Link -> span.text
+            }
+        )
+    }
+}
+
+@Composable
+private fun DirectionalBlock(text: String, content: @Composable () -> Unit) {
+    val layoutDirection = resolveTextDirection(text) ?: LocalLayoutDirection.current
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+        content()
+    }
+}
+
+/**
+ * Returns the dominant layout direction implied by the first strong directional
+ * character in [text], or null if no strong directional character is found.
+ */
+fun resolveTextDirection(text: String): LayoutDirection? {
+    var i = 0
+    while (i < text.length) {
+        val codePoint = text.codePointAt(i)
+        when (Character.getDirectionality(codePoint)) {
+            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return LayoutDirection.Ltr
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return LayoutDirection.Rtl
+        }
+        i += Character.charCount(codePoint)
+    }
+    return null
 }
 
 sealed class MarkdownNode {

@@ -22,7 +22,6 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
@@ -53,8 +52,8 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "@midroid5G",
-            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
+            text = "\u2066@midroid5G\u2069",
+            style = MaterialTheme.typography.bodyLarge
         )
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -110,16 +109,14 @@ private fun LinkBlock(label: String, url: String) {
                         )
                     )
                 ) {
-                    append(url)
+                    append("\u2066$url\u2069")
                 }
             }
             Text(
                 text = annotatedString,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Start,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    textDirection = TextDirection.Ltr
-                )
+                style = MaterialTheme.typography.bodyLarge
             )
         }
     }
