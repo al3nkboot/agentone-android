@@ -7,6 +7,7 @@
     <string name="message_hint">اكتب رسالة…</string>
     <string name="send">إرسال</string>
     <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
     <string name="saved">تم الحفظ</string>
     <string name="loading">يفكر…</string>
     <string name="error">خطأ: %1$s</string>
@@ -14,11 +15,22 @@
     <string name="base_url_label">عنوان URL الأساسي</string>
     <string name="api_key_label">مفتاح API</string>
     <string name="model_label">النموذج</string>
-    <string name="support_link">الدعم: https://paypal.me/Midroid5G</string>
-    <string name="github_link">الكود المصدري: https://github.com/The-Best-Codes/agent-one</string>
+    <string name="support_label">الدعم</string>
+    <string name="support_url">https://paypal.me/Midroid5G</string>
+    <string name="github_label">مصدر المشروع الأصلي</string>
+    <string name="github_url">https://github.com/The-Best-Codes/agent-one</string>
     <string name="based_on">مستند إلى AgentOne بواسطة The-Best-Codes</string>
     <string name="license">مرخص بموجب GNU AGPL-3.0. الكود المصدري متاح.</string>
     <string name="version">الإصدار %1$s</string>
     <string name="user">أنت</string>
     <string name="assistant">المساعد</string>
+    <string name="history">السجل</string>
+    <string name="new_chat">محادثة جديدة</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="delete">حذف</string>
+    <string name="rename_conversation">إعادة تسمية المحادثة</string>
+    <string name="delete_conversation_title">حذف المحادثة؟</string>
+    <string name="delete_conversation_message">سيؤدي ذلك إلى حذف المحادثة ورسائلها نهائيًا.</string>
+    <string name="open_history">فتح السجل</string>
+    <string name="unnamed_chat">محادثة بلا عنوان</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.midroid.agentone.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +12,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withLink
@@ -29,12 +31,10 @@ import com.midroid.agentone.R
 fun AboutScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val version = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.1.0"
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.2.0"
     } catch (_: Exception) {
-        "0.1.0"
+        "0.2.0"
     }
-    val supportUrl = "https://paypal.me/Midroid5G"
-    val githubUrl = "https://github.com/The-Best-Codes/agent-one"
 
     Column(
         modifier = modifier
@@ -58,10 +58,9 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        LinkText(
-            text = stringResource(R.string.support_link),
-            url = supportUrl,
-            style = MaterialTheme.typography.bodyLarge
+        LinkBlock(
+            label = stringResource(R.string.support_label),
+            url = stringResource(R.string.support_url)
         )
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -71,10 +70,9 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        LinkText(
-            text = stringResource(R.string.github_link),
-            url = githubUrl,
-            style = MaterialTheme.typography.bodyMedium
+        LinkBlock(
+            label = stringResource(R.string.github_label),
+            url = stringResource(R.string.github_url)
         )
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -86,26 +84,43 @@ fun AboutScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LinkText(
-    text: String,
-    url: String,
-    style: TextStyle = MaterialTheme.typography.bodyLarge
-) {
-    val linkColor = MaterialTheme.colorScheme.primary
-    val annotatedString = buildAnnotatedString {
-        withLink(
-            LinkAnnotation.Url(
-                url = url,
-                styles = TextLinkStyles(
-                    style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+private fun LinkBlock(label: String, url: String) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Start,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            val linkColor = MaterialTheme.colorScheme.primary
+            val annotatedString = buildAnnotatedString {
+                withLink(
+                    LinkAnnotation.Url(
+                        url = url,
+                        styles = TextLinkStyles(
+                            style = SpanStyle(
+                                color = linkColor,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        )
+                    )
+                ) {
+                    append(url)
+                }
+            }
+            Text(
+                text = annotatedString,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    textDirection = TextDirection.Ltr
                 )
             )
-        ) {
-            append(text)
         }
     }
-    Text(
-        text = annotatedString,
-        style = style.copy(textDirection = TextDirection.Ltr)
-    )
 }

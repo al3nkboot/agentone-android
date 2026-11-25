@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.midroid.agentone.data.ChatMessage
 import com.midroid.agentone.data.Settings
+import com.midroid.agentone.data.db.Conversation
 import com.midroid.agentone.ui.AboutScreen
 import com.midroid.agentone.ui.ChatScreen
 import com.midroid.agentone.ui.SettingsScreen
@@ -40,6 +41,11 @@ class ScreenshotTest {
         ChatMessage("assistant", "I can answer questions, help with writing, and more.")
     )
 
+    private val sampleConversations = listOf(
+        Conversation(id = 1, title = "First chat", model = "openrouter/auto"),
+        Conversation(id = 2, title = "Second chat", model = "openrouter/auto")
+    )
+
     private val sampleSettings = Settings(
         baseUrl = "https://openrouter.ai/api/v1",
         apiKey = "sk-test-key",
@@ -56,10 +62,16 @@ class ScreenshotTest {
                     onSelectScreen = {}
                 ) { innerPadding ->
                     ChatScreen(
+                        conversations = sampleConversations,
+                        currentConversationId = 1,
                         messages = sampleMessages,
                         isLoading = false,
                         error = null,
                         onSend = {},
+                        onNewChat = {},
+                        onSelectConversation = {},
+                        onRename = { _, _ -> },
+                        onDelete = {},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -77,10 +89,16 @@ class ScreenshotTest {
                     onSelectScreen = {}
                 ) { innerPadding ->
                     ChatScreen(
+                        conversations = sampleConversations,
+                        currentConversationId = 1,
                         messages = sampleMessages,
                         isLoading = false,
                         error = null,
                         onSend = {},
+                        onNewChat = {},
+                        onSelectConversation = {},
+                        onRename = { _, _ -> },
+                        onDelete = {},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

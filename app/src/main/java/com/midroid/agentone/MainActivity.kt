@@ -47,6 +47,8 @@ fun MainScreen() {
     val currentScreen by viewModel.currentScreen.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = Settings())
     val messages by viewModel.messages.collectAsState()
+    val conversations by viewModel.conversations.collectAsState()
+    val currentConversationId by viewModel.currentConversationId.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
@@ -56,10 +58,16 @@ fun MainScreen() {
     ) { innerPadding ->
         when (currentScreen) {
             Screen.Chat -> ChatScreen(
+                conversations = conversations,
+                currentConversationId = currentConversationId,
                 messages = messages,
                 isLoading = isLoading,
                 error = error,
                 onSend = { viewModel.sendMessage(it, settings) },
+                onNewChat = { viewModel.newChat(settings) },
+                onSelectConversation = { viewModel.selectConversation(it) },
+                onRename = { id, title -> viewModel.renameConversation(id, title) },
+                onDelete = { viewModel.deleteConversation(it) },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.Settings -> SettingsScreen(

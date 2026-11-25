@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
 }
 
@@ -13,8 +14,8 @@ android {
         applicationId = "com.midroid.agentone"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -47,6 +48,9 @@ dependencies {
     implementation(libs.material3)
     implementation(libs.icons)
     implementation(libs.datastore)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     debugImplementation(libs.compose.tooling)
     debugImplementation(libs.compose.test.manifest)
 
@@ -54,6 +58,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.org.json)
     testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.test)
     testImplementation(libs.roborazzi.compose)
