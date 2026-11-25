@@ -1,5 +1,8 @@
 package com.midroid.agentone.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,11 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -48,8 +53,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
@@ -67,13 +76,16 @@ fun ChatScreen(
     conversations: List<Conversation>,
     currentConversationId: Long?,
     messages: List<ChatMessage>,
-    isLoading: Boolean,
+    isGenerating: Boolean,
+    streamingContent: String,
     error: String?,
     onSend: (String) -> Unit,
+    onStop: () -> Unit,
     onNewChat: () -> Unit,
     onSelectConversation: (Long) -> Unit,
     onRename: (Long, String) -> Unit,
     onDelete: (Long) -> Unit,
+    onRegenerate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -84,8 +96,12 @@ fun ChatScreen(
     var renameConversation by remember { mutableStateOf<Conversation?>(null) }
     var deleteConversation by remember { mutableStateOf<Conversation?>(null) }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+    LaunchedEffect(messages.size, streamingContent) {
+        val lastIndex = messages.lastIndex
+        val targetIndex = if (isGenerating) lastIndex + 1 else lastIndex
+        if (targetIndex >= 0) {
+            listState.animateScrollToItem(targetIndex)
+        }
     }
 
     ModalNavigationDrawer(
@@ -135,14 +151,22 @@ fun ChatScreen(
                     items(messages, key = { it.hashCode() }) { message ->
                         MessageBubble(message = message)
                     }
-                }
 
-                if (isLoading) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+                    if (isGenerating) {
+                        item {
+                            MessageBubble(
+                                message = ChatMessage(
+                                    "assistant",
+                                    streamingContent.ifBlank { stringResource(R.string.loading) }
+                                )
+                            )
+                        }
+                    }
+
+                    if (!isGenerating && messages.isNotEmpty() && messages.last().role == "assistant") {
+                        item {
+                            RegenerateButton(onRegenerate = onRegenerate)
+                        }
                     }
                 }
 
@@ -165,22 +189,33 @@ fun ChatScreen(
                         placeholder = { Text(stringResource(R.string.message_hint)) },
                         keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = {
-                            onSend(input)
-                            input = ""
-                            keyboardController?.hide()
+                            if (!isGenerating) {
+                                onSend(input)
+                                input = ""
+                                keyboardController?.hide()
+                            }
                         }),
                         singleLine = false,
-                        maxLines = 4
+                        maxLines = 4,
+                        enabled = !isGenerating
                     )
                     IconButton(
                         onClick = {
-                            onSend(input)
-                            input = ""
-                            keyboardController?.hide()
+                            if (isGenerating) {
+                                onStop()
+                            } else {
+                                onSend(input)
+                                input = ""
+                                keyboardController?.hide()
+                            }
                         },
-                        enabled = input.isNotBlank() && !isLoading
+                        enabled = if (isGenerating) true else input.isNotBlank()
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
+                        if (isGenerating) {
+                            Icon(painterResource(R.drawable.ic_stop), contentDescription = stringResource(R.string.stop))
+                        } else {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
+                        }
                     }
                 }
             }
@@ -208,6 +243,87 @@ fun ChatScreen(
             }
         )
     }
+}
+
+@Composable
+private fun RegenerateButton(onRegenerate: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        IconButton(
+            onClick = onRegenerate,
+            modifier = Modifier.padding(start = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.regenerate),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MessageBubble(
+    message: ChatMessage
+) {
+    val isUser = message.role == "user"
+    val containerColor = if (isUser) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val contentColor = if (isUser) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = containerColor,
+                contentColor = contentColor
+            ),
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        copyToClipboard(clipboardManager, message.content)
+                        Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+                    }
+                )
+        ) {
+            if (isUser) {
+                Text(
+                    text = message.content,
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        textDirection = TextDirection.Content
+                    )
+                )
+            } else {
+                MarkdownText(
+                    text = message.content,
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
+    }
+}
+
+private fun copyToClipboard(clipboardManager: ClipboardManager, text: String) {
+    clipboardManager.setText(AnnotatedString(text))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -344,42 +460,6 @@ private fun DeleteDialog(
     )
 }
 
-@Composable
-fun MessageBubble(message: ChatMessage) {
-    val isUser = message.role == "user"
-    val containerColor = if (isUser) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val contentColor = if (isUser) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
-    ) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = containerColor,
-                contentColor = contentColor
-            ),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = message.content,
-                modifier = Modifier.padding(12.dp),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    textDirection = TextDirection.Content
-                )
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
@@ -395,13 +475,16 @@ private fun ChatScreenPreview() {
                 ChatMessage("user", "What can you do?"),
                 ChatMessage("assistant", "I can answer questions, help with writing, and more.")
             ),
-            isLoading = false,
+            isGenerating = false,
+            streamingContent = "",
             error = null,
             onSend = {},
+            onStop = {},
             onNewChat = {},
             onSelectConversation = {},
             onRename = { _, _ -> },
-            onDelete = {}
+            onDelete = {},
+            onRegenerate = {}
         )
     }
 }

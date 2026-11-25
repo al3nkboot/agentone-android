@@ -9,6 +9,7 @@ import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.SettingsDataStore
 import com.midroid.agentone.data.db.ConversationRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,10 +18,10 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -56,11 +57,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             emptyList()
         )
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    private val _isGenerating = MutableStateFlow(false)
+    val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
+
+    private val _streamingContent = MutableStateFlow("")
+    val streamingContent: StateFlow<String> = _streamingContent.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private var generationJob: Job? = null
 
     init {
         ensureConversation()
@@ -139,6 +145,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         postMessageAndFetch(conversationId, trimmed, settings)
     }
 
+    fun stopGeneration() {
+        generationJob?.cancel()
+        generationJob = null
+    }
+
+    fun regenerateLastAssistantMessage(settings: Settings) {
+        val conversationId = _currentConversationId.value ?: return
+        viewModelScope.launch {
+            val dbMessages = repository.getMessagesOnce(conversationId)
+            val lastAssistantIndex = dbMessages.indexOfLast { it.role == "assistant" }
+            if (lastAssistantIndex <= 0) return@launch
+
+            val lastAssistant = dbMessages[lastAssistantIndex]
+            repository.deleteMessage(lastAssistant)
+
+            val history = dbMessages
+                .take(lastAssistantIndex)
+                .map { ChatMessage(it.role, it.content) }
+
+            streamAssistantReply(conversationId, history, settings)
+        }
+    }
+
+    suspend fun testConnection(settings: Settings): String {
+        return try {
+            ChatApi().testConnection(settings)
+            getApplication<Application>().getString(R.string.connection_success)
+        } catch (e: Exception) {
+            e.message ?: getApplication<Application>().getString(R.string.connection_failed)
+        }
+    }
+
     private fun postMessageAndFetch(conversationId: Long, text: String, settings: Settings) {
         viewModelScope.launch {
             repository.addMessage(conversationId, "user", text)
@@ -148,58 +186,72 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.renameConversation(conversationId, text.take(TITLE_MAX_LENGTH))
             }
 
-            _isLoading.value = true
-            _error.value = null
+            val dbMessages = repository.getMessagesOnce(conversationId)
+            val history = dbMessages.map { ChatMessage(it.role, it.content) }
+            streamAssistantReply(conversationId, history, settings)
+        }
+    }
 
-            val history = repository.getMessages(conversationId).stateIn(viewModelScope).value
-                .map { ChatMessage(it.role, it.content) }
+    private fun buildRequestMessages(
+        history: List<ChatMessage>,
+        settings: Settings
+    ): List<ChatMessage> {
+        val systemPrompt = settings.systemPrompt.trim()
+        return if (systemPrompt.isNotEmpty()) {
+            listOf(ChatMessage("system", systemPrompt)) + history
+        } else {
+            history
+        }
+    }
 
+    private suspend fun streamAssistantReply(
+        conversationId: Long,
+        history: List<ChatMessage>,
+        settings: Settings
+    ) {
+        generationJob?.cancel()
+        generationJob = null
+
+        _isGenerating.value = true
+        _error.value = null
+        _streamingContent.value = ""
+
+        val requestMessages = buildRequestMessages(history, settings)
+
+        generationJob = viewModelScope.launch {
             try {
-                val reply = withContext(Dispatchers.IO) {
-                    fetchCompletion(settings, history)
+                ChatApi().streamCompletion(settings, requestMessages) { delta ->
+                    _streamingContent.value += delta
                 }
-                repository.addMessage(conversationId, "assistant", reply)
+                val final = _streamingContent.value.trim()
+                if (final.isNotBlank()) {
+                    repository.addMessage(conversationId, "assistant", final)
+                }
             } catch (e: Exception) {
-                _error.value = e.message ?: "Unknown error"
+                val partial = _streamingContent.value.trim()
+                val isCancel = !currentCoroutineContext().isActive || isCancelledException(e)
+                if (isCancel && partial.isNotBlank()) {
+                    withContext(kotlinx.coroutines.NonCancellable) {
+                        repository.addMessage(conversationId, "assistant", partial)
+                    }
+                } else if (!isCancel) {
+                    _error.value = e.message ?: "Unknown error"
+                }
             } finally {
-                _isLoading.value = false
+                _isGenerating.value = false
+                _streamingContent.value = ""
             }
         }
     }
 
-    private fun fetchCompletion(settings: Settings, history: List<ChatMessage>): String {
-        val url = URL("${settings.baseUrl.trimEnd('/')}/chat/completions")
-        val connection = url.openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Authorization", "Bearer ${settings.apiKey}")
-            connection.doOutput = true
-            connection.useCaches = false
-            connection.connectTimeout = 30_000
-            connection.readTimeout = 60_000
+    private fun isCancelledException(e: Throwable): Boolean {
+        return e is kotlinx.coroutines.CancellationException ||
+            e.cause?.let { isCancelledException(it) } == true
+    }
 
-            val body = ChatApi().buildRequestBody(settings.model, history)
-            connection.outputStream.use { os ->
-                os.write(body.toByteArray(Charsets.UTF_8))
-                os.flush()
-            }
-
-            val responseCode = connection.responseCode
-            val responseText = if (responseCode in 200..299) {
-                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } else {
-                connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "HTTP $responseCode"
-            }
-
-            if (responseCode !in 200..299) {
-                throw RuntimeException("Server returned $responseCode: $responseText")
-            }
-
-            ChatApi().parseResponse(responseText)
-        } finally {
-            connection.disconnect()
-        }
+    override fun onCleared() {
+        super.onCleared()
+        generationJob?.cancel()
     }
 
     companion object {

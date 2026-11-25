@@ -1,6 +1,7 @@
 package com.midroid.agentone.data.db
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class ConversationRepository(private val dao: ConversationDao) {
 
@@ -10,6 +11,9 @@ class ConversationRepository(private val dao: ConversationDao) {
         dao.getMessages(conversationId)
 
     fun getMostRecentConversation(): Flow<Conversation?> = dao.getMostRecent()
+
+    suspend fun getMessagesOnce(conversationId: Long): List<Message> =
+        dao.getMessages(conversationId).first()
 
     suspend fun createConversation(title: String, model: String): Long {
         val now = System.currentTimeMillis()
@@ -39,5 +43,9 @@ class ConversationRepository(private val dao: ConversationDao) {
                 content = content
             )
         )
+    }
+
+    suspend fun deleteMessage(message: Message) {
+        dao.deleteMessage(message)
     }
 }

@@ -49,7 +49,8 @@ class ScreenshotTest {
     private val sampleSettings = Settings(
         baseUrl = "https://openrouter.ai/api/v1",
         apiKey = "sk-test-key",
-        model = "openrouter/auto"
+        model = "openrouter/auto",
+        systemPrompt = ""
     )
 
     @Test
@@ -65,13 +66,16 @@ class ScreenshotTest {
                         conversations = sampleConversations,
                         currentConversationId = 1,
                         messages = sampleMessages,
-                        isLoading = false,
+                        isGenerating = false,
+                        streamingContent = "",
                         error = null,
                         onSend = {},
+                        onStop = {},
                         onNewChat = {},
                         onSelectConversation = {},
                         onRename = { _, _ -> },
                         onDelete = {},
+                        onRegenerate = {},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -92,13 +96,16 @@ class ScreenshotTest {
                         conversations = sampleConversations,
                         currentConversationId = 1,
                         messages = sampleMessages,
-                        isLoading = false,
+                        isGenerating = false,
+                        streamingContent = "",
                         error = null,
                         onSend = {},
+                        onStop = {},
                         onNewChat = {},
                         onSelectConversation = {},
                         onRename = { _, _ -> },
                         onDelete = {},
+                        onRegenerate = {},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -118,6 +125,7 @@ class ScreenshotTest {
                     SettingsScreen(
                         settings = sampleSettings,
                         onSave = {},
+                        onTestConnection = { "Connection successful" },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -137,6 +145,7 @@ class ScreenshotTest {
                     SettingsScreen(
                         settings = sampleSettings,
                         onSave = {},
+                        onTestConnection = { "Connection successful" },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

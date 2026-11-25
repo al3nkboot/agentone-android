@@ -14,6 +14,7 @@ class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
         val BASE_URL = stringPreferencesKey("base_url")
         val API_KEY = stringPreferencesKey("api_key")
         val MODEL = stringPreferencesKey("model")
+        val SYSTEM_PROMPT = stringPreferencesKey("system_prompt")
 
         const val DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
         const val DEFAULT_MODEL = "openrouter/auto"
@@ -23,7 +24,8 @@ class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
         Settings(
             baseUrl = prefs[BASE_URL] ?: DEFAULT_BASE_URL,
             apiKey = prefs[API_KEY] ?: "",
-            model = prefs[MODEL] ?: DEFAULT_MODEL
+            model = prefs[MODEL] ?: DEFAULT_MODEL,
+            systemPrompt = prefs[SYSTEM_PROMPT] ?: ""
         )
     }
 
@@ -32,6 +34,7 @@ class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
             prefs[BASE_URL] = settings.baseUrl
             prefs[API_KEY] = settings.apiKey
             prefs[MODEL] = settings.model
+            prefs[SYSTEM_PROMPT] = settings.systemPrompt
         }
     }
 }
@@ -39,5 +42,6 @@ class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
 data class Settings(
     val baseUrl: String = SettingsDataStore.DEFAULT_BASE_URL,
     val apiKey: String = "",
-    val model: String = SettingsDataStore.DEFAULT_MODEL
+    val model: String = SettingsDataStore.DEFAULT_MODEL,
+    val systemPrompt: String = ""
 )

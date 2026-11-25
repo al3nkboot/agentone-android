@@ -33,4 +33,7 @@ interface ConversationDao {
 
     @Insert
     suspend fun insertMessage(message: Message)
+
+    @Delete
+    suspend fun deleteMessage(message: Message)
 }

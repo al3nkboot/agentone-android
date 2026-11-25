@@ -6,6 +6,7 @@
     <string name="about">حول</string>
     <string name="message_hint">اكتب رسالة…</string>
     <string name="send">إرسال</string>
+    <string name="stop">إيقاف</string>
     <string name="save">حفظ</string>
     <string name="cancel">إلغاء</string>
     <string name="saved">تم الحفظ</string>
@@ -15,6 +16,12 @@
     <string name="base_url_label">عنوان URL الأساسي</string>
     <string name="api_key_label">مفتاح API</string>
     <string name="model_label">النموذج</string>
+    <string name="system_prompt_label">تعليمات النظام</string>
+    <string name="test_connection">اختبار الاتصال</string>
+    <string name="connection_success">تم الاتصال بنجاح</string>
+    <string name="connection_failed">فشل الاتصال</string>
+    <string name="copied">تم النسخ</string>
+    <string name="regenerate">إعادة التوليد</string>
     <string name="support_label">الدعم</string>
     <string name="support_url">https://paypal.me/Midroid5G</string>
     <string name="github_label">مصدر المشروع الأصلي</string>

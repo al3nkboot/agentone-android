@@ -1,6 +1,7 @@
 package com.midroid.agentone.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,7 +23,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -28,22 +35,35 @@ import androidx.compose.ui.unit.dp
 import com.midroid.agentone.R
 import com.midroid.agentone.data.Settings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
     settings: Settings,
     onSave: (Settings) -> Unit,
+    onTestConnection: suspend (Settings) -> String,
     modifier: Modifier = Modifier
 ) {
     var baseUrl by remember(settings.baseUrl) { mutableStateOf(settings.baseUrl) }
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var model by remember(settings.model) { mutableStateOf(settings.model) }
+    var systemPrompt by remember(settings.systemPrompt) { mutableStateOf(settings.systemPrompt) }
     var showSaved by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<String?>(null) }
+    var isTesting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(showSaved) {
         if (showSaved) {
             delay(2000)
             showSaved = false
+        }
+    }
+
+    LaunchedEffect(testResult) {
+        if (testResult != null) {
+            delay(4000)
+            testResult = null
         }
     }
 
@@ -85,19 +105,58 @@ fun SettingsScreen(
             onValueChange = { model = it },
             label = { Text(stringResource(R.string.model_label)) },
             modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
             singleLine = true
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = systemPrompt,
+            onValueChange = { systemPrompt = it },
+            label = { Text(stringResource(R.string.system_prompt_label)) },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
+            minLines = 3,
+            maxLines = 8
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = {
-                onSave(Settings(baseUrl, apiKey, model))
+                onSave(Settings(baseUrl, apiKey, model, systemPrompt))
                 showSaved = true
             },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.save))
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = {
+                scope.launch {
+                    isTesting = true
+                    testResult = onTestConnection(Settings(baseUrl, apiKey, model, systemPrompt))
+                    isTesting = false
+                }
+            },
+            enabled = !isTesting,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (isTesting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.height(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text(stringResource(R.string.test_connection))
+            }
         }
 
         if (showSaved) {
@@ -106,6 +165,17 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        testResult?.let { result ->
+            val isSuccess = result == stringResource(R.string.connection_success)
+            Text(
+                text = result,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                textAlign = TextAlign.Center,
+                color = if (isSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }

@@ -49,7 +49,8 @@ fun MainScreen() {
     val messages by viewModel.messages.collectAsState()
     val conversations by viewModel.conversations.collectAsState()
     val currentConversationId by viewModel.currentConversationId.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val isGenerating by viewModel.isGenerating.collectAsState()
+    val streamingContent by viewModel.streamingContent.collectAsState()
     val error by viewModel.error.collectAsState()
 
     MainScaffold(
@@ -61,18 +62,22 @@ fun MainScreen() {
                 conversations = conversations,
                 currentConversationId = currentConversationId,
                 messages = messages,
-                isLoading = isLoading,
+                isGenerating = isGenerating,
+                streamingContent = streamingContent,
                 error = error,
                 onSend = { viewModel.sendMessage(it, settings) },
+                onStop = { viewModel.stopGeneration() },
                 onNewChat = { viewModel.newChat(settings) },
                 onSelectConversation = { viewModel.selectConversation(it) },
                 onRename = { id, title -> viewModel.renameConversation(id, title) },
                 onDelete = { viewModel.deleteConversation(it) },
+                onRegenerate = { viewModel.regenerateLastAssistantMessage(settings) },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.Settings -> SettingsScreen(
                 settings = settings,
                 onSave = { viewModel.saveSettings(it) },
+                onTestConnection = { viewModel.testConnection(it) },
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.About -> AboutScreen(
