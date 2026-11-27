@@ -30,6 +30,8 @@
     <string name="support_url">https://paypal.me/Midroid5G</string>
     <string name="github_label">مصدر المشروع الأصلي</string>
     <string name="github_url">https://github.com/The-Best-Codes/agent-one</string>
+    <string name="source_label">الكود المصدري</string>
+    <string name="source_url">https://github.com/al3nkboot/agentone-android</string>
     <string name="based_on">مستند إلى AgentOne بواسطة The-Best-Codes</string>
     <string name="license">مرخص بموجب GNU AGPL-3.0. الكود المصدري متاح.</string>
     <string name="version">الإصدار %1$s</string>

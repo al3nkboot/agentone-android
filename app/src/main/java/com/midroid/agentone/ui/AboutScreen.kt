@@ -30,9 +30,9 @@ import com.midroid.agentone.R
 fun AboutScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val version = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.2.0"
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.2.2"
     } catch (_: Exception) {
-        "0.2.0"
+        "0.2.2"
     }
 
     Column(
@@ -72,6 +72,12 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         LinkBlock(
             label = stringResource(R.string.github_label),
             url = stringResource(R.string.github_url)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LinkBlock(
+            label = stringResource(R.string.source_label),
+            url = stringResource(R.string.source_url)
         )
         Spacer(modifier = Modifier.height(16.dp))
 
