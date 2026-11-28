@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ConversationDao {
 
-    @Query("SELECT * FROM conversations ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM conversations ORDER BY updatedAt DESC, id DESC")
     fun getAll(): Flow<List<Conversation>>
 
-    @Query("SELECT * FROM conversations ORDER BY updatedAt DESC LIMIT 1")
+    @Query("SELECT * FROM conversations ORDER BY updatedAt DESC, id DESC LIMIT 1")
     fun getMostRecent(): Flow<Conversation?>
 
     @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY createdAt ASC")

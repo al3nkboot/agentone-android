@@ -71,6 +71,19 @@ class ConversationDaoTest {
     }
 
     @Test
+    fun `most recent conversation uses id to break timestamp ties`() = runBlocking {
+        val firstId = dao.insertConversation(
+            Conversation(title = "", model = "openrouter/auto", createdAt = 1, updatedAt = 10)
+        )
+        val secondId = dao.insertConversation(
+            Conversation(title = "", model = "openrouter/auto", createdAt = 1, updatedAt = 10)
+        )
+
+        assertEquals(secondId, dao.getMostRecent().first()?.id)
+        assertEquals(listOf(secondId, firstId), dao.getAll().first().map { it.id })
+    }
+
+    @Test
     fun `delete conversation cascades messages`() = runBlocking {
         val conversationId = dao.insertConversation(
             Conversation(title = "To delete", model = "openrouter/auto")

@@ -1,12 +1,18 @@
 package com.midroid.agentone
 
 import com.midroid.agentone.data.ChatApi
+import com.midroid.agentone.data.ChatApiException
 import com.midroid.agentone.data.ChatMessage
+import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.StreamParseResult
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -203,6 +209,58 @@ class ChatApiTest {
         assertEquals(401, error.code)
         assertEquals("Incorrect API key provided: sk-****", error.message)
         assertEquals(com.midroid.agentone.R.string.error_hint_401, error.hintRes)
+    }
+
+    @Test
+    fun `streamCompletion parses an OpenRouter 429 error body`() {
+        val body = """{"error":{"message":"Provider returned error","code":429}}"""
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { client ->
+                val reader = client.getInputStream().bufferedReader(Charsets.UTF_8)
+                while (true) {
+                    val line = reader.readLine()
+                    if (line.isNullOrEmpty()) break
+                }
+
+                val response = body.toByteArray(Charsets.UTF_8)
+                val output = client.getOutputStream()
+                output.write(
+                    (
+                        "HTTP/1.1 429 Too Many Requests\r\n" +
+                            "Content-Type: application/json\r\n" +
+                            "Content-Length: ${response.size}\r\n" +
+                            "Connection: close\r\n\r\n"
+                        ).toByteArray(Charsets.UTF_8)
+                )
+                output.write(response)
+                output.flush()
+            }
+        }
+        try {
+            val settings = Settings(
+                baseUrl = "http://127.0.0.1:${server.localPort}",
+                apiKey = "test-key",
+                model = "baidu/ernie-5.5-flash-preview:free"
+            )
+            val deltas = mutableListOf<String>()
+            val exception = assertThrows(ChatApiException::class.java) {
+                runBlocking {
+                    ChatApi().streamCompletion(
+                        settings,
+                        listOf(ChatMessage("user", "هل ممكن ان تقوم بإنشاء صوره؟"))
+                    ) { deltas += it }
+                }
+            }
+
+            assertEquals(429, exception.apiError.code)
+            assertEquals("Provider returned error", exception.apiError.message)
+            assertEquals(R.string.error_hint_429, exception.apiError.hintRes)
+            assertTrue(deltas.isEmpty())
+        } finally {
+            server.close()
+            serverThread.join(5_000)
+        }
     }
 
     @Test

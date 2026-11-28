@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -78,7 +79,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun ensureConversation() {
         viewModelScope.launch {
             if (_currentConversationId.value != null) return@launch
-            val latest = repository.getMostRecentConversation().stateIn(viewModelScope).value
+            val latest = repository.getMostRecentConversation().first()
             _currentConversationId.value = if (latest != null) {
                 latest.id
             } else {
@@ -119,7 +120,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val conversation = conversations.value.find { it.id == id } ?: return@launch
             repository.deleteConversation(conversation)
             if (_currentConversationId.value == id) {
-                val next = repository.getMostRecentConversation().stateIn(viewModelScope).value
+                val next = repository.getMostRecentConversation().first()
                 _currentConversationId.value = next?.id
                     ?: repository.createConversation("", SettingsDataStore.DEFAULT_MODEL)
             }
@@ -188,16 +189,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun postMessageAndFetch(conversationId: Long, text: String, settings: Settings) {
         viewModelScope.launch {
-            repository.addMessage(conversationId, "user", text)
+            try {
+                val previousMessages = repository.getMessagesOnce(conversationId)
+                val isRetry = previousMessages.lastOrNull()?.let {
+                    it.role == "user" && it.content == text
+                } == true
+                if (!isRetry) {
+                    repository.addMessage(conversationId, "user", text)
+                }
 
-            val conversation = conversations.value.find { it.id == conversationId }
-            if (conversation != null && conversation.title.isBlank()) {
-                repository.renameConversation(conversationId, text.take(TITLE_MAX_LENGTH))
+                val conversation = conversations.value.find { it.id == conversationId }
+                if (conversation != null && conversation.title.isBlank()) {
+                    repository.renameConversation(conversationId, text.take(TITLE_MAX_LENGTH))
+                }
+
+                val history = previousMessages.map { ChatMessage(it.role, it.content) }
+                val requestHistory = if (isRetry) history else history + ChatMessage("user", text)
+                streamAssistantReply(conversationId, requestHistory, settings)
+            } catch (e: Exception) {
+                if (isCancelledException(e)) throw e
+                _isGenerating.value = false
+                _streamingContent.value = ""
+                _error.value = displayError(e)
             }
+        }
+    }
 
-            val dbMessages = repository.getMessagesOnce(conversationId)
-            val history = dbMessages.map { ChatMessage(it.role, it.content) }
-            streamAssistantReply(conversationId, history, settings)
+    private fun displayError(e: Exception): String {
+        return if (e is ChatApiException) {
+            formatApiError(getApplication(), e.apiError)
+        } else {
+            e.message ?: "Unknown error"
         }
     }
 
@@ -244,11 +266,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         repository.addMessage(conversationId, "assistant", partial)
                     }
                 } else if (!isCancel) {
-                    _error.value = if (e is ChatApiException) {
-                        formatApiError(getApplication(), e.apiError)
-                    } else {
-                        e.message ?: "Unknown error"
-                    }
+                    _error.value = displayError(e)
                 }
             } finally {
                 _isGenerating.value = false

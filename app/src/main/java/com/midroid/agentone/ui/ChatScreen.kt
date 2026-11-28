@@ -166,7 +166,7 @@ fun ChatScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(messages, key = { it.hashCode() }) { message ->
+                    items(messages) { message ->
                         MessageBubble(message = message)
                     }
 
