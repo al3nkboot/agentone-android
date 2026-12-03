@@ -7,6 +7,8 @@ A lightweight Android chat client for OpenAI-compatible APIs.
 
 # العربية
 
+<div dir="rtl">
+
 ## ما هو AgentOne؟
 
 AgentOne هو عميل محادثة خفيف لنظام Android يعمل مع واجهات برمجة تطبيقات إكمال المحادثات المتوافقة مع OpenAI، مثل OpenRouter. وهو مكتوب بلغة Kotlin باستخدام Jetpack Compose وMaterial 3، واسم الحزمة هو `com.midroid.agentone`.
@@ -49,6 +51,9 @@ AgentOne هو عميل محادثة خفيف لنظام Android يعمل مع و
 
 لدعم المشروع: [paypal.me/Midroid5G](https://paypal.me/Midroid5G)<br>
 المطور: [@midroid5G](https://github.com/midroid5G)
+
+
+</div>
 
 # English
 
