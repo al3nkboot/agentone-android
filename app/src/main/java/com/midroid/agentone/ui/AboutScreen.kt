@@ -29,11 +29,10 @@ import com.midroid.agentone.R
 @Composable
 fun AboutScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val version = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.2.2"
-    } catch (_: Exception) {
-        "0.2.2"
-    }
+    // Never fall back to a typed version: it goes stale the moment we ship.
+    val version = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull().orEmpty()
 
     Column(
         modifier = modifier
