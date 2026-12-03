@@ -10,6 +10,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -298,5 +299,20 @@ class ChatApiTest {
         assertTrue(error.message.startsWith("a".repeat(200)))
         assertTrue(error.message.endsWith("…"))
         assertNull(error.hintRes)
+    }
+
+    @Test
+    fun `parseStreamLine ignores chunks whose content is JSON null`() {
+        val api = ChatApi()
+        val line = "data: {\"choices\":[{\"delta\":{\"content\":null,\"reasoning_content\":\"thinking\"}}]}"
+        val result = api.parseStreamLine(line)
+        assertTrue(result is StreamParseResult.Ignore)
+    }
+
+    @Test
+    fun `parseResponse never returns the literal null string`() {
+        val api = ChatApi()
+        val json = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":null}}]}"
+        assertNotEquals("null", api.parseResponse(json))
     }
 }

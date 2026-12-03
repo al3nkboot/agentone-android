@@ -50,7 +50,10 @@ class ChatApi {
         val root = JSONObject(json)
         val choices = root.getJSONArray("choices")
         val first = choices.getJSONObject(0)
-        return first.getJSONObject("message").getString("content")
+        // Android's org.json turns a JSON null into the literal string "null"
+        // (JSON.toString -> String.valueOf(JSONObject.NULL)); guard it explicitly.
+        val message = first.getJSONObject("message")
+        return if (message.isNull("content")) "" else message.optString("content")
     }
 
     /**
@@ -72,7 +75,10 @@ class ChatApi {
                 return StreamParseResult.Ignore
             }
             val delta = choices.getJSONObject(0).optJSONObject("delta")
-            val content = delta?.optString("content")
+            // Reasoning models stream chunks with "content": null. On Android,
+            // optString returns the literal "null" for those, which used to be
+            // appended to the reply; isNull keeps such chunks empty.
+            val content = delta?.takeIf { !it.isNull("content") }?.optString("content")
             if (!content.isNullOrEmpty()) {
                 StreamParseResult.Content(content)
             } else {
