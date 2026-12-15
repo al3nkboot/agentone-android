@@ -327,6 +327,7 @@ class ScreenshotTest {
                         onSave = {},
                         onTestConnection = { "Connection successful" },
                         onOpenModelPicker = {},
+                        encryptionError = null,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -348,6 +349,7 @@ class ScreenshotTest {
                         onSave = {},
                         onTestConnection = { "تم الاتصال بنجاح" },
                         onOpenModelPicker = {},
+                        encryptionError = null,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -369,6 +371,7 @@ class ScreenshotTest {
                         onSave = {},
                         onTestConnection = { "تم الاتصال بنجاح" },
                         onOpenModelPicker = {},
+                        encryptionError = null,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

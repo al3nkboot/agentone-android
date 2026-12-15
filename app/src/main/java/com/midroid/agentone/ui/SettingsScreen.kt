@@ -46,6 +46,7 @@ fun SettingsScreen(
     onSave: (Settings) -> Unit,
     onTestConnection: suspend (Settings) -> String,
     onOpenModelPicker: () -> Unit,
+    encryptionError: String? = null,
     modifier: Modifier = Modifier
 ) {
     var baseUrl by remember(settings.baseUrl) { mutableStateOf(settings.baseUrl) }
@@ -202,6 +203,16 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        encryptionError?.let { error ->
+            Text(
+                text = error,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }

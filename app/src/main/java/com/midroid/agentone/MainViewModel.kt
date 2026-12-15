@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.midroid.agentone.data.ChatApi
 import com.midroid.agentone.data.ChatApiException
 import com.midroid.agentone.data.ChatMessage
+import com.midroid.agentone.data.EncryptionException
 import com.midroid.agentone.data.ModelInfo
 import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.SettingsDataStore
@@ -31,7 +32,7 @@ import kotlinx.coroutines.withContext
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as AgentOneApplication
-    private val dataStore = SettingsDataStore(app.settingsDataStore)
+    private val dataStore = SettingsDataStore(app.settingsDataStore, app.secretBox)
     private val repository = ConversationRepository(app.database.conversationDao())
 
     private val _currentScreen = MutableStateFlow(Screen.Chat)
@@ -70,10 +71,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val _encryptionError = MutableStateFlow<String?>(null)
+    val encryptionError: StateFlow<String?> = _encryptionError.asStateFlow()
+
     private var generationJob: Job? = null
 
     init {
+        runMigration()
         ensureConversation()
+    }
+
+    private fun runMigration() {
+        viewModelScope.launch {
+            try {
+                dataStore.migrateIfNeeded()
+            } catch (e: EncryptionException) {
+                _encryptionError.value = getApplication<Application>().getString(R.string.error_encryption_failed)
+            }
+        }
     }
 
     private fun ensureConversation() {
@@ -94,7 +109,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveSettings(settings: Settings) {
         viewModelScope.launch {
-            dataStore.save(settings)
+            try {
+                dataStore.save(settings)
+                _encryptionError.value = null
+            } catch (e: EncryptionException) {
+                _encryptionError.value = getApplication<Application>().getString(R.string.error_encryption_failed)
+            }
         }
     }
 

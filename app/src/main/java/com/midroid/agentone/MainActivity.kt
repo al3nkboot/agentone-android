@@ -56,6 +56,7 @@ fun MainScreen() {
     val isGenerating by viewModel.isGenerating.collectAsState()
     val streamingContent by viewModel.streamingContent.collectAsState()
     val error by viewModel.error.collectAsState()
+    val encryptionError by viewModel.encryptionError.collectAsState()
     var showModelPicker by remember { mutableStateOf(false) }
 
     MainScaffold(
@@ -86,6 +87,7 @@ fun MainScreen() {
                 onSave = { viewModel.saveSettings(it) },
                 onTestConnection = { viewModel.testConnection(it) },
                 onOpenModelPicker = { showModelPicker = true },
+                encryptionError = encryptionError,
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.About -> AboutScreen(

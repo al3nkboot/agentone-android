@@ -24,6 +24,7 @@
     <string name="error_hint_429">تم تجاوز الحد المسموح، انتظر ثم أعد المحاولة.</string>
     <string name="connection_success">تم الاتصال بنجاح</string>
     <string name="connection_failed">فشل الاتصال</string>
+    <string name="error_encryption_failed">فشل تشفير مفتاح API. يُرجى إعادة إدخال مفتاحك.</string>
     <string name="copied">تم النسخ</string>
     <string name="regenerate">إعادة التوليد</string>
     <string name="support_label">الدعم</string>
