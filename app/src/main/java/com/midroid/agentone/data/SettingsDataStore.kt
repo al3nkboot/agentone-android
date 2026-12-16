@@ -7,12 +7,15 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 class SettingsDataStore(
     private val dataStore: DataStore<Preferences>,
-    private val secretBox: SecretBox
+    private val secretBox: SecretBox,
+    private val onReadError: () -> Unit = {}
 ) {
 
     companion object {
@@ -28,7 +31,16 @@ class SettingsDataStore(
         val MIGRATION_DONE = booleanPreferencesKey("migration_done")
     }
 
-    val settings: Flow<Settings> = dataStore.data.map { prefs ->
+    // A corrupted/unreadable settings file must not crash the app on launch:
+    // fall back to defaults and let the UI show an error instead.
+    val settings: Flow<Settings> = dataStore.data
+        .catch { e ->
+            if (e is IOException) {
+                onReadError()
+                emit(androidx.datastore.preferences.core.emptyPreferences())
+            } else throw e
+        }
+        .map { prefs ->
         val apiKey = if (prefs.contains(API_KEY_ENCRYPTED)) {
             try {
                 secretBox.decrypt(prefs[API_KEY_ENCRYPTED] ?: "")
@@ -46,7 +58,7 @@ class SettingsDataStore(
             systemPrompt = prefs[SYSTEM_PROMPT] ?: "",
             maxTokens = prefs[MAX_TOKENS] ?: DEFAULT_MAX_TOKENS
         )
-    }
+        }
 
     suspend fun save(settings: Settings) {
         dataStore.edit { prefs ->

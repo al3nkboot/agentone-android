@@ -12,6 +12,7 @@ import com.midroid.agentone.data.Settings
 import com.midroid.agentone.data.SettingsDataStore
 import com.midroid.agentone.data.formatApiError
 import com.midroid.agentone.data.db.ConversationRepository
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,13 @@ import kotlinx.coroutines.withContext
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as AgentOneApplication
-    private val dataStore = SettingsDataStore(app.settingsDataStore, app.secretBox)
+    private val _encryptionError = MutableStateFlow<String?>(null)
+    val encryptionError: StateFlow<String?> = _encryptionError.asStateFlow()
+
+    private val dataStore = SettingsDataStore(app.settingsDataStore, app.secretBox) {
+        _encryptionError.value =
+            getApplication<Application>().getString(R.string.error_settings_unreadable)
+    }
     private val repository = ConversationRepository(app.database.conversationDao())
 
     private val _currentScreen = MutableStateFlow(Screen.Chat)
@@ -71,12 +78,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _encryptionError = MutableStateFlow<String?>(null)
-    val encryptionError: StateFlow<String?> = _encryptionError.asStateFlow()
-
     private var generationJob: Job? = null
 
     init {
+        if (!app.secretBoxAvailable) {
+            _encryptionError.value =
+                getApplication<Application>().getString(R.string.error_keystore_unavailable)
+        }
         runMigration()
         ensureConversation()
     }
@@ -87,6 +95,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dataStore.migrateIfNeeded()
             } catch (e: EncryptionException) {
                 _encryptionError.value = getApplication<Application>().getString(R.string.error_encryption_failed)
+            } catch (e: IOException) {
+                _encryptionError.value = getApplication<Application>().getString(R.string.error_settings_unreadable)
             }
         }
     }
@@ -114,6 +124,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _encryptionError.value = null
             } catch (e: EncryptionException) {
                 _encryptionError.value = getApplication<Application>().getString(R.string.error_encryption_failed)
+            } catch (e: IOException) {
+                // Corrupted settings file: report instead of crashing on save.
+                _encryptionError.value = getApplication<Application>().getString(R.string.error_settings_unreadable)
             }
         }
     }

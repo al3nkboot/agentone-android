@@ -25,6 +25,8 @@
     <string name="connection_success">تم الاتصال بنجاح</string>
     <string name="connection_failed">فشل الاتصال</string>
     <string name="error_encryption_failed">فشل تشفير مفتاح API. يُرجى إعادة إدخال مفتاحك.</string>
+    <string name="error_settings_unreadable">تعذّرت قراءة الإعدادات المحفوظة، فاستُخدمت القيم الافتراضية. أعد إدخال مفتاح API في الإعدادات عند الحاجة.</string>
+    <string name="error_keystore_unavailable">التخزين الآمن غير متاح على هذا الجهاز، فلا يمكن حفظ مفتاح API. سيواصل التطبيق العمل دون مفتاح محفوظ.</string>
     <string name="copied">تم النسخ</string>
     <string name="regenerate">إعادة التوليد</string>
     <string name="support_label">الدعم</string>
