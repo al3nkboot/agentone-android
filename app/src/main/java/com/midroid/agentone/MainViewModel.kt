@@ -94,7 +94,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 dataStore.migrateIfNeeded()
             } catch (e: EncryptionException) {
-                _encryptionError.value = getApplication<Application>().getString(R.string.error_encryption_failed)
+                _encryptionError.value = getApplication<Application>().getString(
+                    if (app.secretBoxAvailable) R.string.error_encryption_failed
+                    else R.string.error_keystore_unavailable
+                )
             } catch (e: IOException) {
                 _encryptionError.value = getApplication<Application>().getString(R.string.error_settings_unreadable)
             }

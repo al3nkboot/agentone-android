@@ -90,6 +90,7 @@ fun ChatScreen(
     onDelete: (Long) -> Unit,
     onRegenerate: () -> Unit,
     onOpenModelPicker: () -> Unit,
+    encryptionError: String? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -186,6 +187,15 @@ fun ChatScreen(
                             RegenerateButton(onRegenerate = onRegenerate)
                         }
                     }
+                }
+
+                encryptionError?.let {
+                    Text(
+                        text = it,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
 
                 error?.let {

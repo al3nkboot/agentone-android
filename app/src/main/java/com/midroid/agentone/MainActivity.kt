@@ -80,6 +80,7 @@ fun MainScreen() {
                 onDelete = { viewModel.deleteConversation(it) },
                 onRegenerate = { viewModel.regenerateLastAssistantMessage(settings) },
                 onOpenModelPicker = { showModelPicker = true },
+                encryptionError = encryptionError,
                 modifier = Modifier.padding(innerPadding)
             )
             Screen.Settings -> SettingsScreen(

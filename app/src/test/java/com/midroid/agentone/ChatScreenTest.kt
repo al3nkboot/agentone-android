@@ -51,4 +51,33 @@ class ChatScreenTest {
         composeTestRule.onAllNodesWithText(text).assertCountEquals(2)
         composeTestRule.onNodeWithText("Provider returned error", substring = true).assertExists()
     }
+
+    @Test
+    fun `encryption error is displayed`() {
+        val encryptionError = "Encryption failed"
+        composeTestRule.setContent {
+            AgentOneTheme {
+                ChatScreen(
+                    conversations = emptyList(),
+                    currentConversationId = 1,
+                    messages = emptyList(),
+                    isGenerating = false,
+                    streamingContent = "",
+                    error = null,
+                    model = "openrouter/auto",
+                    onSend = {},
+                    onStop = {},
+                    onNewChat = {},
+                    onSelectConversation = {},
+                    onRename = { _, _ -> },
+                    onDelete = {},
+                    onRegenerate = {},
+                    onOpenModelPicker = {},
+                    encryptionError = encryptionError
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(encryptionError).assertExists()
+    }
 }

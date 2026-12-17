@@ -145,6 +145,33 @@ class SettingsDataStoreTest {
     }
 
     @Test
+    fun migrate_unavailableSecretBox_throwsAndDoesNotStorePlaintextElsewhere() = runTest {
+        val oldKey = stringPreferencesKey("api_key")
+        val rawDataStore = createRawDataStore {
+            it[oldKey] = "legacy-plaintext-key"
+        }
+        val dataStore = SettingsDataStore(rawDataStore, UnavailableSecretBox)
+
+        var thrown: EncryptionException? = null
+        try {
+            dataStore.migrateIfNeeded()
+        } catch (e: EncryptionException) {
+            thrown = e
+        }
+        assertNotNull("Expected EncryptionException", thrown)
+
+        val storedPrefs = rawDataStore.data.first()
+        assertFalse(storedPrefs.contains(SettingsDataStore.API_KEY_ENCRYPTED))
+        assertFalse(storedPrefs[SettingsDataStore.MIGRATION_DONE] == true)
+        assertEquals("legacy-plaintext-key", storedPrefs[oldKey])
+        val otherValues = storedPrefs.asMap()
+            .filterKeys { it != oldKey }
+            .values
+            .map { it.toString() }
+        assertTrue(otherValues.none { it.contains("legacy-plaintext-key") })
+    }
+
+    @Test
     fun migrate_encryptionFailure_throwsAndDoesNotStorePlaintext() = runTest {
         val failingSecretBox = object : SecretBox {
             override fun encrypt(plaintext: String): String {
